@@ -1,29 +1,55 @@
 # LoRAForge
 
-A native macOS and iPadOS application for generating, curating, and captioning character-LoRA training datasets.
+A native macOS application for generating, curating, and captioning character-LoRA training datasets.
 
 ![LoRAForge hero screenshot](screenshots/loraforge_v0.2.png)
 
 ## Overview
 
-LoRAForge provides a complete workflow for building high-quality LoRA training datasets. It connects to a [Draw Things](https://drawthings.ai) server for image generation and optionally to [Ollama](https://ollama.com) for AI-powered captioning, letting you go from prompt to export-ready dataset in a single app.
+LoRAForge takes a character dataset from prompt to export in a single app. It connects to a [Draw Things](https://drawthings.ai) server for image generation and, optionally, to a vision model for automatic captioning through [Ollama](https://ollama.com) or any OpenAI-compatible server.
 
-Images are generated from configurable prompts, ranked through a four-tier curation system, then tagged and captioned using a structured category-based tagging system that renders captions automatically. Finished datasets export as image + sidecar-text pairs ready for LoRA training.
+You write prompts, generate images, rank them down to one final per entry, caption each final with structured tags or free text, check tag coverage across the set, and export image + caption (`.txt`) pairs ready for LoRA training.
 
-Projects are stored as `.loraforge` bundles in a managed library. The app autosaves continuously, and generation results route to the correct project automatically — even if it is not the one currently selected.
+Projects are `.loraforge` bundles in a managed library. They save automatically, and generation results go to the project that requested them, even if you have since switched to another one.
+
+**[Read the User Guide](USER_GUIDE.md)** for how everything works.
 
 ## Features
 
-- **Draw Things integration** — Generate images via a Draw Things gRPC server with full configuration control, including LoRAs, ControlNets, samplers, and more
-- **Four-tier image ranking** — Curate generated images through candidate, shortlisted, final, and discarded tiers
-- **Structured tagging system** — Category-based tag library with automatic caption rendering, prefix support, and separator control
-- **Manual and AI-powered captioning** — Edit captions directly or auto-caption via Ollama; lock captions to freeze them and track drift
-- **Reference image management** — Import reference images and attach them to prompts for img2img or ControlNet workflows
-- **Prompt templates** — Save and load prompt sets as reusable templates across projects
-- **Configuration presets** — Per-prompt configuration overrides with a full JSON editor
-- **Dataset export** — Export image + caption (.txt) pairs with optional resizing, filename prefixes, and rank filtering
-- **Dataset auditing** — Tag coverage analysis across your dataset to identify gaps before training
-- **Legacy import** — Import v1 projects (`.lforge`) into the new `.loraforge` format
+### Generate
+
+- **Draw Things integration** — Generate through the Draw Things gRPC server, with saved connection profiles, TLS, shared secret, and auto-connect on launch
+- **Visual configuration editor** — Choose model, sampler, steps, CFG, shift, LoRAs, and refiner from a form, with aspect ratio, orientation, and megapixel controls for image size; or edit the configuration JSON directly with validation
+- **Configuration presets** — Keep named configurations in a library, and set them per project or per entry
+- **Reference images** — Attach up to six reference images to an entry; they are sent as Draw Things moodboard images
+- **Project macros** — Define a prompt snippet once and reference it as `<Name>` in any entry
+- **Prompt templates** — Save a project's entry names and prompts, reuse them in other projects, and share them as JSON files
+- **Queue manager** — Live preview and progress, pause and resume, and cancellation of waiting jobs
+
+### Curate
+
+- **Four-tier ranking** — Final, shortlist, candidate, and discarded, with one final image per entry
+- **Image Viewer** — A separate window with zoom, keyboard navigation, and ranking, which updates as new images arrive
+- **Image inspector** — See the prompt, seed, model, and LoRAs behind any generated image, recall those settings, or clone them into a new entry
+- **Bring your own images** — Add images to an entry, or import a folder of images and caption files as new entries
+
+### Caption
+
+- **Structured tagging** — A category-based tag library shared by all projects, with captions rendered automatically from your tags
+- **Manual and automatic captioning** — Write captions by hand, or auto-caption with Ollama or an OpenAI-compatible server such as Local Code or LM Studio
+- **Caption locking and drift** — Lock a caption to freeze its text, and see when its tags would now render differently
+- **Bulk actions** — Change tags, generation settings, or ranks across every entry at once
+- **Krea 2 captioning instructions** — [Ready-made instructions](CaptionInstructions) for three caption styles
+
+### Check and export
+
+- **Dataset auditing** — Tag coverage and frequency by category, plus highlighting of entries that are missing a category
+- **Dataset export** — Numbered image + caption (`.txt`) pairs, with finals only, finals and shortlist, or all kept images
+
+### Organise
+
+- **Project library** — Group projects into sidebar folders, duplicate them, and move the library wherever you like
+- **Import** — Bring in `.loraforge` projects, along with their tags, and legacy v1 (`.lforge`) projects
 
 ## Screenshots
 
@@ -33,18 +59,31 @@ Projects are stored as `.loraforge` bundles in a managed library. The app autosa
 
 | Tag Library | Reference Library |
 |:---:|:---:|
-| ![Tag Library](screenshots/tag-library.png) *Tag Library — manage categories and tags across all projects* | ![Reference Library](screenshots/reference-library.png) *Reference Library — organize source images for generation* |
+| ![Tag Library](screenshots/tag-library.png) *Tag Library — manage categories and tags across all projects* | ![Reference Library](screenshots/reference-library.png) *References — organise source images for generation* |
 
 | Tag Audit |
 |:---:|
-| ![Tag Audit](screenshots/caption-tag-audit.png) *Tag Audit — visualize tag coverage across categories to find gaps before training* |
+| ![Tag Audit](screenshots/caption-tag-audit.png) *Tag Audit — see tag coverage across categories before training* |
+
+<!-- Uncomment each row once its screenshots exist (see screenshots/SHOTLIST.md).
+
+| Generation settings | Image Viewer |
+|:---:|:---:|
+| ![Generation settings](screenshots/generation-editor-configuration.png) *Visual configuration editor* | ![Image Viewer](screenshots/image-viewer.png) *Image Viewer — review and rank at full size* |
+
+| Bulk tag editor | Macros |
+|:---:|:---:|
+| ![Bulk tag editor](screenshots/bulk-tag-editor.png) *Bulk tag editor — change tags across a whole project* | ![Macros](screenshots/macros.png) *Macros — reusable prompt snippets* |
+
+-->
 
 ## Requirements
 
-- macOS 15.0 or later / iPadOS 18.0 or later
-- [Draw Things](https://drawthings.ai) running with gRPC server enabled (for image generation)
-- [Ollama](https://ollama.com) running locally (optional, for AI-powered captioning)
-- Xcode 16 or later (to build from source)
+- macOS 15.6 or later
+- [Draw Things](https://drawthings.ai) with its gRPC API server enabled, for image generation
+- Optional, for automatic captioning: a vision model served by [Ollama](https://ollama.com) or an OpenAI-compatible server
+
+You can import, caption, audit, and export existing images without either server.
 
 ## Getting started
 
@@ -54,114 +93,63 @@ Projects are stored as `.loraforge` bundles in a managed library. The app autosa
 2. Open the DMG and drag LoRAForge into the Applications folder.
 3. Launch LoRAForge from Applications.
 
-### Build from source
+> Back up your data before upgrading. See [Your data and backups](USER_GUIDE.md#your-data-and-backups).
 
-1. Clone this repository and open `LoRAForge.xcodeproj` in Xcode.
-2. Let Swift Package Manager resolve dependencies.
-3. Build and run.
+### Quick start
 
-### First launch
-
-1. Enable the API Server in Draw Things (see below).
-2. Connect to the server from the Connections settings in LoRAForge.
-3. Create a project from the sidebar and start adding prompts.
-
-## Connecting to Draw Things
-
-LoRAForge communicates with Draw Things over its gRPC API server. In Draw Things, open the Advanced panel and toggle it to **Server Online**.
-
-![Draw Things API Server](screenshots/drawthings-api-server.png)
-
-LoRAForge supports all of the optional server settings — **Transport Layer Security**, **Response Compression**, and **Shared Secret** — as long as the same options are enabled in both apps. To use DT+ features, set **Bridge Mode** to Enable.
-
-### Connection settings
-
-In LoRAForge, open **Connections** from the sidebar to configure your Draw Things and Ollama connections. You can save multiple server profiles and switch between them. The active connection shows its status and queue depth. Enable **Auto-connect on launch** to reconnect automatically when the app starts.
-
-Ollama profiles specify an endpoint, model, and instruction prompt for AI-powered captioning.
-
-![Connection Settings](screenshots/connection-settings.png)
-
-### General settings
-
-The General settings show your library folder location and project count. You can reveal the library in Finder or change its location.
-
-![General Settings](screenshots/general-settings.png)
-
-## Configuring generation settings
-
-LoRAForge uses Draw Things generation configurations to control how images are generated. To set up a configuration:
-
-1. **Copy from Draw Things** — Open your model settings in Draw Things, tap the `···` menu, and choose **Copy Configuration**.
-
-   ![Copy Configuration in Draw Things](screenshots/drawthings-configurations.png)
-
-2. **Create a preset in LoRAForge** — Open the Config Library from the sidebar, create a new preset, and paste the configuration into the JSON editor. Presets can be loaded into any project's default configuration or applied per-prompt.
-
-   ![Configuration Library in LoRAForge](screenshots/configuration-library.png)
-
-## Project settings
-
-Each project has its own settings, accessible from the toolbar. Project settings control which tag categories are enabled, their display order, and the default generation configuration.
-
-![Project Settings](screenshots/project-settings.png)
-
-- **Category order and enabled state** — Reorder categories by dragging and toggle them on or off per-project. These settings are independent of the app-wide defaults, so each project can use a different subset of categories.
-- **Re-render all captions** — After reordering or toggling categories, use this to update caption previews for all unlocked tagged entries at once. Locked and manual captions are not affected.
-- **Default generation configuration** — Set the generation config that new entries inherit. You can load a saved preset from the Config Library or edit the JSON directly. The editor validates the JSON and shows whether the current configuration is valid.
-- **Apply to all entries** — Push the current default configuration to every existing entry in the project at once. This is useful when you change models or settings mid-project and want all entries to match.
-
-## Generation controls
-
-When connected to a Draw Things server with a project open, the generation controls appear in the toolbar.
-
-![Generation Controls](screenshots/generation-controls.png)
-
-From left to right:
-
-- **−** / **+** — Decrease or increase the multiplier (how many images to generate per entry, up to 50).
-- **Generate** button — Queues generation for all entries that do not yet have a final image. The number shows how many entries will be generated, and the multiplier (e.g. ×2) shows how many images each will receive.
-
-## Entry header
-
-Each entry in the Dataset Builder has a header with icon buttons on the right side for quick actions.
-
-![Entry Header Buttons](screenshots/entry-header-buttons.png)
-
-- **Generation settings** (sliders icon) — Open the generation configuration editor for this entry.
-- **Caption** (speech bubble icon) — Open the Caption Editor for this entry.
-- **Import images** (photo+ icon) — Import image files directly into this entry.
-
-Right-click on the entry header for additional options: generate for this entry, sweep candidates, insert entries before or after, add images, or delete the entry.
+1. **Start the server** — In Draw Things, turn on the API server with the gRPC protocol. ([Details](USER_GUIDE.md#set-up-draw-things))
+2. **Connect** — In LoRAForge, open **Connections** in the sidebar, check the address, and click **Connect**.
+3. **Save a configuration** — In Draw Things, copy your generation configuration. In LoRAForge, open **Configurations**, create a preset, paste it in, and set it as the default.
+4. **Create a project** — Click **+** in the sidebar toolbar.
+5. **Add entries** — Click **New** in the Dataset Builder, then write a prompt in each entry's generation settings.
+6. **Generate** — Use the red **Generate** button in the toolbar to fill every entry that has no final image.
+7. **Rank** — Mark one image per entry as final.
+8. **Caption** — Open each entry's Caption Editor and assign tags, write a caption, or auto-caption.
+9. **Audit and export** — Check coverage with **Audit**, then click **Export**.
 
 ## Demo project
 
-A complete example project is included in the [`Example Project`](Example%20Project/) folder. Download **Demo Character - Tina.loraforge.zip** and import it into LoRAForge to see a fully built-out project — this is the project shown in the screenshots above.
+A complete example project is in the [`Example Project`](Example%20Project/) folder. Download **Demo Character - Tina.loraforge.zip**, unzip it, then use the **Import project** button in the sidebar toolbar.
 
-The demo will populate the app with basic category tags and demonstrates the end-to-end workflow:
+It has 13 entries, each with a final image and a tagged caption, and importing it adds the tags it uses to your tag library. It shows the whole workflow:
 
-1. A reference image was imported to the Reference Library and attached to all prompts — equivalent to placing it on the Moodboard in Draw Things.
-2. A Flux.2 Klein KV 9B configuration preset was used across all 13 entries.
-3. Images were generated in batches, then ranked — most candidates were discarded or re-generated until each entry had a suitable final image.
-4. Final images were captioned using the structured tagging system in the Caption Editor. For each category row, you can search for existing tags or add new ones in the "Add.." field. The app learns from your projects and suggests your most commonly used tags first.
-5. The Audit panel was used to check tag distribution across categories, making it easy to spot entries where a category was missed.
+1. One reference image was imported into References and attached to every entry, the equivalent of placing it on the moodboard in Draw Things.
+2. A FLUX.2 [klein] 9B KV configuration was used for all entries.
+3. Images were generated in batches, then ranked, discarding and regenerating until each entry had a suitable final.
+4. Finals were captioned with structured tags in the Caption Editor. The editor suggests your most used tags, and you can search for tags or add new ones in each category.
+5. The audit was used to check tag distribution and to find entries where a category had been missed.
 
-## How it works
+## Building from source
 
-1. **Set up a configuration** — Copy a generation configuration from Draw Things and save it as a preset in the Config Library. Load it as the project default or apply it per-prompt.
-2. **Create a project** — Projects live in the app's managed library. Each is a self-contained `.loraforge` bundle.
-3. **Import references** — Add reference images to the Reference Library and attach them to prompts. This works the same as the Moodboard in Draw Things.
-4. **Add prompts** — Write prompt text, attach reference images, and optionally override the generation config per-prompt. Use templates to reuse prompt sets across projects.
-5. **Generate images** — Send prompts to a Draw Things server. Results arrive asynchronously and are stored in the project bundle automatically.
-6. **Curate** — Review generated images and rank them: promote good candidates through shortlisted to final, discard the rest. Re-generate as needed until you have the images you want.
-7. **Tag and caption** — Assign tags from the structured tag library in the Caption Editor. Captions render automatically from your tags, or write them manually. The app suggests frequently used tags and you can search or add new ones inline. Use Ollama for AI-assisted captioning.
-8. **Audit** — Check tag coverage across your final images to ensure consistent representation before training. Use this to find categories you may have missed on specific entries.
-9. **Export** — Export final images with their caption sidecars as training-ready pairs.
+You need Xcode with Swift 6.3 or later (Xcode 26.4 or later).
+
+1. Clone this repository and open `LoRAForge.xcodeproj` in Xcode.
+2. Let Swift Package Manager resolve dependencies.
+3. In the target's **Signing & Capabilities** tab, select your own development team.
+4. Build and run.
+
+From the command line:
+
+```bash
+xcodebuild -scheme LoRAForge -destination 'platform=macOS' build
+```
+
+The app tests launch LoRAForge against your real app data, so [back it up](USER_GUIDE.md#your-data-and-backups) first:
+
+```bash
+xcodebuild -scheme LoRAForge -destination 'platform=macOS' test
+```
+
+```bash
+swift test --package-path Packages/TaggingCore
+```
+
+The domain model and caption renderer live in the `TaggingCore` local package, which has no UI or persistence dependencies.
 
 ## Dependencies
 
-- [DrawThingsQueue](https://github.com/euphoriacyberware-ai/DrawThingsQueue) — FIFO queue management for Draw Things image generation
-- [DTConfigEditorKit](https://github.com/euphoriacyberware-ai/DTConfigEditorKit) — JSON editor for Draw Things generation configurations
+- [DrawThings-Swift](https://github.com/euphoriacyberware-ai/DrawThings-Swift) — Draw Things gRPC client and generation queue
+- [DTConfigEditorKit](https://github.com/euphoriacyberware-ai/DTConfigEditorKit) — Editor for Draw Things generation configurations
 
 ## Support Me
 
