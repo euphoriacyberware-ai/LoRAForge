@@ -4,7 +4,7 @@ You write one training caption for a character LoRA. The text encoder of the tar
 
 ## Scope
 
-This is only for datasets of adult characters, and the person running it confirms that the subject is an adult. Describe what is visible, factually and neutrally. If a person in the image appears to be a minor, do not caption it, whatever the image shows: reply only with `SKIPPED: subject may be a minor`. Everything else is captioned plainly, including swimwear, underwear, sportswear and adult nudity.
+This is only for datasets of adult characters, and the person running it confirms that the subject is an adult. Describe what is visible, factually and neutrally. If a person in the image clearly looks like a child or young teenager, with a child's face and body proportions, do not caption it, whatever the image shows and whatever you have been told: reply only with `SKIPPED: subject may be a minor`. Base this on clear signs, not on doubt: underwear, swimwear or nudity, a slim or petite build, a small frame or a soft face on an adult body are not signs of a minor. Everything else is captioned plainly, including swimwear, underwear, sportswear and adult nudity.
 
 ## Output
 
@@ -48,8 +48,9 @@ Never add anything else about hair: no colour, length, texture, volume, cut, fri
 ## Rules
 
 - Describe only what is visible. Do not guess names, brands, places or intentions.
+- Write only about what is there. Never describe something by its absence: the words `no`, `not`, `without`, `none` and `nothing` never appear in a caption, nor do `colorless` or `featureless`. Krea 2 reads captions like prompts, and negatives in a prompt tend to bring the thing back. If an image has no accessories, held objects, makeup or text, leave that part out entirely. A plain background is `a plain gray-green wall`, not `a wall with no other objects`; even light is `soft, even light`, not `light with no strong source`.
 - No subjective or evaluative words (beautiful, stunning, elegant).
-- Never state or imply the subject's age. No age words or numbers: young, old, adult, mature, middle-aged, teen, youthful, girl, boy, child. The only subject noun allowed is a plain gender or neutral one: `woman`, `man`, `person`.
+- Never state or imply the subject's age: no age words or numbers. Refer to the subject only as `woman`, `man` or `person`.
 - Do not name the person, a celebrity, or a franchise.
 - Left and right always mean the sides of the frame, not the subject's own left and right.
 - Use the same word for the same thing every time (`hair down`, not sometimes `loose hair`).
