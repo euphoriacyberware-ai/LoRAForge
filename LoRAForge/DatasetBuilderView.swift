@@ -1088,7 +1088,7 @@ private struct EntryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             entryHeader
-                .frame(width: 420)
+                .frame(width: 512)
                 .padding(8)
             Divider()
             imageStrip
@@ -1114,6 +1114,11 @@ private struct EntryRow: View {
             // Right: vertical icon buttons. Kept outside the draggable area: inside it, a
             // click-and-hold on a button starts dragging the entry instead of pressing it.
             entryButtons
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .font(.system(size: 16))
+                .frame(width: 100, height:120)
+            
         }
         .padding()
         .cornerRadius(8)
@@ -1148,10 +1153,10 @@ private struct EntryRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(String(format: "%03d", entry.position))
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(.headline, design: .monospaced))
+                        .foregroundStyle(.secondary)
                     Text(entry.name)
-                        .font(.subheadline.weight(.medium))
+                        .font(.subheadline.weight(.heavy))
                         .lineLimit(1)
                 }
 
@@ -1197,33 +1202,47 @@ private struct EntryRow: View {
 
     private var entryButtons: some View {
         VStack(spacing: 4) {
-            Button(action: onEditGeneration) {
-                Label("Generation settings", systemImage: "slider.horizontal.3")
-            }
-            .help("Generation settings")
+            HStack(spacing: 4) {
+                Button(action: onEditGeneration) {
+                    Label("Generation settings", systemImage: "slider.horizontal.3")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Generation settings")
 
-            Button(action: onCaption) {
-                Label("Caption", systemImage: "text.bubble")
+                Button(action: onCaption) {
+                    Label("Caption", systemImage: "text.bubble")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Edit caption")
             }
-            .help("Edit caption")
 
-            Button(action: onImport) {
-                Label("Add images", systemImage: "photo.badge.plus")
+            HStack(spacing: 4) {
+                Button(action: onSweep) {
+                    Label("Sweep", systemImage: "wind")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Sweep candidates")
+                
+                Button(action: onImport) {
+                    Label("Add images", systemImage: "photo.badge.plus")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Import images")
             }
-            .help("Import images")
-            
+
             Button(action: onGenerate) {
                 Label("Generate", systemImage: "sparkles")
+                    .foregroundStyle(.blue)
+                    .frame(maxWidth: .infinity, minHeight: 24)
             }
             .disabled(!generation.isConnected)
             .help("Generate one image")
-            
-
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.bordered)
-        .font(.system(size: 16))
+        .font(.system(size: 20))
     }
+   
 
     @ViewBuilder
     private var finalThumbnail: some View {
@@ -1416,7 +1435,7 @@ struct GenerateUnfilledButton: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(Color.red))
+                .background(Capsule().fill(Color.blue))
                 .foregroundColor(.white)
                 .contentShape(Capsule())
             }
@@ -1433,7 +1452,7 @@ struct GenerateUnfilledButton: View {
             .disabled(count >= 50 || disabled)
             .opacity(count < 50 && !disabled ? 1.0 : 0.4)
         }
-        .foregroundColor(.red)
+        .foregroundColor(.blue)
         .opacity(disabled ? 0.6 : 1.0)
     }
 }
