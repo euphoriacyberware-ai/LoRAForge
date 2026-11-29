@@ -36,7 +36,7 @@ struct DatasetBuilderView: View {
     @State private var lightboxManager = LightboxWindowManager()
     #endif
     @AppStorage("thumbnailSize") private var thumbnailSize: Double = 160
-    private static let thumbnailSizeRange: ClosedRange<Double> = 130...270
+    private static let thumbnailSizeRange: ClosedRange<Double> = 160...320
     @Environment(GenerationService.self) private var generation
     @Environment(TemplateManager.self) private var templateManager
     @Environment(LibraryManager.self) private var library
@@ -1208,27 +1208,29 @@ private struct EntryRow: View {
                         .frame(maxWidth: .infinity, minHeight: 24)
                 }
                 .help("Generation settings")
-
+                
                 Button(action: onCaption) {
                     Label("Caption", systemImage: "text.bubble")
                         .frame(maxWidth: .infinity, minHeight: 24)
                 }
                 .help("Edit caption")
             }
-
+            
             HStack(spacing: 4) {
-                Button(action: onSweep) {
-                    Label("Sweep", systemImage: "wind")
-                        .frame(maxWidth: .infinity, minHeight: 24)
-                }
-                .help("Sweep candidates")
-                
                 Button(action: onImport) {
                     Label("Add images", systemImage: "photo.badge.plus")
                         .frame(maxWidth: .infinity, minHeight: 24)
                 }
                 .help("Import images")
+                
+                
+                Button(action: onSweep) {
+                    Label("Sweep", systemImage: "wind")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Sweep candidates")
             }
+                
 
             Button(action: onGenerate) {
                 Label("Generate", systemImage: "sparkles")
