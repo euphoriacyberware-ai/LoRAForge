@@ -334,21 +334,24 @@ struct CaptionEditorView: View {
         entry.finalImage == nil || entry.isLocked || isOllamaRunning
     }
 
-    private var wandLabel: some View {
-        Group {
+    /// With a default profile, a click runs it and the menu offers the others; without
+    /// one, a click opens the profile picker.
+    /// The spinner sits beside the wand, not in its label: a macOS menu button only draws
+    /// text and images, so a progress view in its label renders as nothing.
+    private var autoCaptionWand: some View {
+        HStack(spacing: 6) {
             if isOllamaRunning {
                 ProgressView()
                     .controlSize(.small)
-            } else {
-                Label("Auto-caption", systemImage: "wand.and.stars")
+                    .help("Captioning…")
             }
+            wandControl
         }
     }
 
-    /// With a default profile, a click runs it and the menu offers the others; without
-    /// one, a click opens the profile picker.
     @ViewBuilder
-    private var autoCaptionWand: some View {
+    private var wandControl: some View {
+        let wandLabel = Label("Auto-caption", systemImage: "wand.and.stars")
         if let defaultProfile {
             Menu {
                 ForEach(ollamaProfiles) { profile in
