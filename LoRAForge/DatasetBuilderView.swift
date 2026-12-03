@@ -23,6 +23,7 @@ struct DatasetBuilderView: View {
     @State private var showingAudit = false
     @State private var showingBulkTags = false
     @State private var showingBulkSettings = false
+    @State private var showingBulkCaption = false
     @State private var pendingDemotion: BulkDemotion?
     @State private var highlightCategoryID: UUID?
     @State private var tagCategoryIndex: [UUID: UUID] = [:]
@@ -91,6 +92,9 @@ struct DatasetBuilderView: View {
         }
         .sheet(isPresented: $showingBulkSettings) {
             BulkGenerationSettingsView(document: $document, onChanged: onChanged)
+        }
+        .sheet(isPresented: $showingBulkCaption, onDismiss: refreshDrift) {
+            BulkCaptionView(document: $document, bundleURL: bundleURL, onChanged: onChanged)
         }
         .alert("Empty trash?", isPresented: $showingEmptyTrash) {
             Button("Empty trash", role: .destructive) { emptyTrash() }
@@ -198,6 +202,7 @@ struct DatasetBuilderView: View {
                     projectCategoryOrder: document.categoryOrder,
                     projectCategoryEnabled: document.categoryEnabled,
                     tagFrequency: tagFrequency,
+                    captionerDefault: document.captionerDefault,
                     onChanged: onChanged
                 )
                 .onDisappear {
@@ -307,6 +312,8 @@ struct DatasetBuilderView: View {
                 .disabled(document.entries.isEmpty)
             Button("Bulk generation settings…", systemImage: "slider.horizontal.3") { showingBulkSettings = true }
                 .disabled(document.entries.isEmpty)
+            Button("Bulk caption…", systemImage: "wand.and.stars") { showingBulkCaption = true }
+                .disabled(document.entries.isEmpty)
             Menu("Demote all") {
                 ForEach(BulkDemotion.allCases, id: \.self) { demotion in
                     let count = demotion.count(in: document.entries)
@@ -320,7 +327,7 @@ struct DatasetBuilderView: View {
             Label("Bulk actions", systemImage: "square.stack.3d.up")
         }
         .fixedSize()
-        .help("Edit tags, generation settings or ranks on every entry")
+        .help("Edit tags, generation settings, captions or ranks on every entry")
     }
 
     private func demotionMessage(_ demotion: BulkDemotion) -> String {

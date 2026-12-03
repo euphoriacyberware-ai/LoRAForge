@@ -161,6 +161,8 @@ nonisolated enum CaptionError: Error, LocalizedError, Equatable {
     case ranOutWhileReasoning
     case emptyCaption
     case missingTrigger
+    /// The model answered with a refusal line instead of a caption.
+    case refused(String)
 
     var errorDescription: String? {
         switch self {
@@ -176,6 +178,8 @@ nonisolated enum CaptionError: Error, LocalizedError, Equatable {
             "The model returned an empty caption."
         case .missingTrigger:
             "Assign a Subject tag first — this profile's instruction uses {trigger}."
+        case .refused(let reply):
+            "The model declined to caption this image: \(reply)"
         }
     }
 }

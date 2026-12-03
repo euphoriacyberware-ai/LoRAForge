@@ -13,10 +13,12 @@ struct ProjectDocument: Codable {
     var defaultGenerationConfigJSON: String
     /// Named prompt snippets referenced from entry prompts as `<Name>`.
     var macros: [ProjectMacro]
+    /// Which captioning profile the Auto-caption wand and bulk captioning start with.
+    var captionerDefault: CaptionerDefault = .inherit
 
     private enum CodingKeys: String, CodingKey {
         case id, name, createdAt, categoryOrder, categoryEnabled, lastExportBaseName
-        case entries, referenceImages, defaultGenerationConfigJSON, macros
+        case entries, referenceImages, defaultGenerationConfigJSON, macros, captionerDefault
     }
 
     init(name: String, categories: [TagCategory]) {
@@ -68,6 +70,8 @@ struct ProjectDocument: Codable {
         defaultGenerationConfigJSON = try c.decode(String.self, forKey: .defaultGenerationConfigJSON)
         // Projects created before macros existed have no key
         macros = try c.decodeIfPresent([ProjectMacro].self, forKey: .macros) ?? []
+        // Projects created before captioner defaults existed use the app default
+        captionerDefault = try c.decodeIfPresent(CaptionerDefault.self, forKey: .captionerDefault) ?? .inherit
     }
 
     var totalImageCount: Int {

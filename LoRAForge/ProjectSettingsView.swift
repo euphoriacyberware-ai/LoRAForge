@@ -10,6 +10,9 @@ struct ProjectSettingsView: View {
 
     @Environment(TagRepository.self) private var repo
     @Environment(GenerationPresetRepository.self) private var presetRepo
+    @Environment(OllamaRepository.self) private var captionRepo
+    @AppStorage(CaptionerDefault.appDefaultKey) private var appDefaultProfileID = ""
+    @State private var captionProfiles: [SDOllamaProfile] = []
 
     @State private var categories: [TagCategory] = []
     @State private var presets: [SDGenerationPreset] = []
@@ -19,7 +22,7 @@ struct ProjectSettingsView: View {
     @State private var selectedTab: SettingsTab = .categories
 
     private enum SettingsTab: Hashable {
-        case categories, configuration, configurationJSON
+        case categories, configuration, configurationJSON, captioning
     }
 
     var body: some View {
@@ -30,6 +33,7 @@ struct ProjectSettingsView: View {
                 Text("Categories").tag(SettingsTab.categories)
                 Text("Configuration").tag(SettingsTab.configuration)
                 Text("Configuration JSON").tag(SettingsTab.configurationJSON)
+                Text("Captioning").tag(SettingsTab.captioning)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -46,6 +50,8 @@ struct ProjectSettingsView: View {
                 configurationPane(showsJSON: false)
             case .configurationJSON:
                 configurationPane(showsJSON: true)
+            case .captioning:
+                captioningPane
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,6 +59,7 @@ struct ProjectSettingsView: View {
         .onAppear {
             categories = (try? repo.allCategories()) ?? []
             presets = (try? presetRepo.allPresets()) ?? []
+            captionProfiles = (try? captionRepo.allProfiles()) ?? []
             initConfigModel()
         }
     }
@@ -101,6 +108,44 @@ struct ProjectSettingsView: View {
         } message: {
             Text("This will re-render caption previews for all unlocked tagged entries using the current category order and enabled state. Locked and manual captions are not affected.")
         }
+    }
+
+    // MARK: - Captioning tab
+
+    private var appDefaultName: String {
+        captionProfiles.first { $0.id.uuidString == appDefaultProfileID }?.name ?? "Ask every time"
+    }
+
+    private var captioningPane: some View {
+        Form {
+            Section {
+                Picker("Captioner", selection: Binding(
+                    get: { document.captionerDefault },
+                    set: {
+                        document.captionerDefault = $0
+                        onChanged()
+                    }
+                )) {
+                    Text("Use app default (\(appDefaultName))").tag(CaptionerDefault.inherit)
+                    Text("Ask every time").tag(CaptionerDefault.ask)
+                    if !captionProfiles.isEmpty { Divider() }
+                    ForEach(captionProfiles) { profile in
+                        Text(profile.name).tag(CaptionerDefault.profile(profile.id))
+                    }
+                    if case .profile(let id) = document.captionerDefault,
+                       !captionProfiles.contains(where: { $0.id == id }) {
+                        Text("Deleted profile (asks every time)").tag(document.captionerDefault)
+                    }
+                }
+            } footer: {
+                Text("The profile the Auto-caption wand and bulk captioning use in this project. Profiles are managed in Settings → Captioning.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     // MARK: - Configuration tabs

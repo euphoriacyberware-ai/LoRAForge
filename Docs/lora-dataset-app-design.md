@@ -862,10 +862,34 @@ disabled without one.
 **Recommended:** the disabled wand explains why rather than simply not responding, since
 an entry with candidates but no promoted final looks like it has images.
 
-**Recommended:** a project may nominate a default profile, inheriting from an app-level
-default — the same two-level pattern used for category order, enabled state, and
+**Decided (2026-12).** A project may nominate a default profile, inheriting from an
+app-level default — the same two-level pattern used for category order, enabled state, and
 generation settings. A character captioned tersely in one project and verbosely in another
-is an ordinary situation, and without this the user re-selects on every entry.
+is an ordinary situation, and without this the user re-selects on every entry. The app
+default (Settings → Captioning) is a profile or **Ask every time**; the project choice
+(Project Settings → Captioning) is *Use app default*, *Ask every time*, or a profile. With a
+resolved default the wand captions in one click and its menu offers the other profiles; with
+*Ask every time* it opens the profile picker. A default whose profile was deleted resolves to
+*Ask every time*.
+
+**Decided (2026-12). Bulk captioning.** *Bulk caption…* in the Dataset Builder's Bulk
+actions menu captions entries one at a time with a chosen profile (preselected from the
+default). Two scopes:
+
+- **Only entries without a caption** — Tagged entries whose only tags are Subject tags, and
+  Manual or Auto entries with empty text.
+- **All entries** — replaces Manual, Auto and Tagged captions, after confirmation. Tagged
+  entries switch to Auto and keep their tag assignments.
+
+Locked entries, entries without a final image, and (when the instruction uses `{trigger}`)
+entries without a Subject tag are skipped; the sheet counts each reason against the
+project's entry total. Each caption is written as it arrives, so Stop keeps what was
+received. Per-entry failures are listed and the run continues; a connection or server error
+stops it.
+
+**Recommended (2026-12):** a reply beginning `SKIPPED:` is treated as a refusal and never
+written as a caption — the convention the krea2 instructions use. It is an instruction-file
+convention, not part of any API.
 
 **Note.** The caption is a snapshot of the response, not a live binding. Promoting a
 different final later does not re-run captioning or mark the caption stale. This is

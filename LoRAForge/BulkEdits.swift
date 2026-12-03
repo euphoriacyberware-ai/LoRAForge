@@ -220,3 +220,79 @@ struct BulkGenerationEdit {
         }
     }
 }
+
+// MARK: - Captioning
+
+nonisolated enum BulkCaption {
+    enum Scope: Hashable, Sendable {
+        /// Entries without a caption: Tagged entries whose only tags are Subject tags, and
+        /// Manual or Auto entries with empty text.
+        case uncaptioned
+        /// Every eligible entry, replacing its caption.
+        case all
+    }
+
+    enum SkipReason: CaseIterable, Hashable, Sendable {
+        case locked
+        case noFinalImage
+        case noSubjectTag
+        case alreadyCaptioned
+    }
+
+    struct Plan: Equatable, Sendable {
+        /// Entry IDs to caption, in position order.
+        var entryIDs: [UUID]
+        var skipped: [SkipReason: Int]
+        /// Entries considered: the whole project.
+        var total: Int
+
+        func skippedCount(_ reason: SkipReason) -> Int { skipped[reason] ?? 0 }
+    }
+
+    /// Whether a failure means the server itself is unusable, so the rest of the run would
+    /// fail the same way. Problems with one entry's caption let the run continue.
+    static func stopsRun(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        switch error as? CaptionError {
+        case .invalidEndpoint, .invalidResponse, .serverError: return true
+        default: return false
+        }
+    }
+
+    /// Whether the entry counts as uncaptioned (see `Scope.uncaptioned`).
+    static func isUncaptioned(_ entry: EntryDocument, subjectTagIDs: Set<UUID>) -> Bool {
+        switch entry.captionMode {
+        case .tagged:
+            entry.assignments.allSatisfy { subjectTagIDs.contains($0.tagID) }
+        case .manual, .ollama:
+            entry.manualCaptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
+    /// Which entries a run would caption, and why the others are skipped. Each skipped
+    /// entry is counted once, under the first reason that applies, in `SkipReason` order.
+    static func plan(entries: [EntryDocument], scope: Scope, subjectTagIDs: Set<UUID>,
+                     needsTrigger: Bool) -> Plan {
+        var plan = Plan(entryIDs: [], skipped: [:], total: entries.count)
+        for entry in entries.sorted(by: { $0.position < $1.position }) {
+            let reason: SkipReason?
+            if entry.isLocked {
+                reason = .locked
+            } else if entry.finalImage == nil {
+                reason = .noFinalImage
+            } else if needsTrigger && !entry.assignments.contains(where: { subjectTagIDs.contains($0.tagID) }) {
+                reason = .noSubjectTag
+            } else if scope == .uncaptioned && !isUncaptioned(entry, subjectTagIDs: subjectTagIDs) {
+                reason = .alreadyCaptioned
+            } else {
+                reason = nil
+            }
+            if let reason {
+                plan.skipped[reason, default: 0] += 1
+            } else {
+                plan.entryIDs.append(entry.id)
+            }
+        }
+        return plan
+    }
+}
