@@ -463,6 +463,9 @@ private struct RefPickerSheet: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 120, height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                // Clipping only affects drawing: without this the filled image takes
+                // clicks outside the square, and later tiles steal earlier tiles' clicks.
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         #else
         if let data = try? Data(contentsOf: url),
@@ -472,6 +475,9 @@ private struct RefPickerSheet: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 120, height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                // Clipping only affects drawing: without this the filled image takes
+                // clicks outside the square, and later tiles steal earlier tiles' clicks.
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         #endif
     }
