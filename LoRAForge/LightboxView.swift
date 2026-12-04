@@ -182,6 +182,9 @@ struct LightboxView: View {
         .focusEffectDisabled()
         .focused($isFocused)
         .onAppear { isFocused = true }
+        .onChange(of: currentImageID, initial: true) { _, imageID in
+            model.lastViewed = ImageViewerContent.Selection(entryID: currentEntryID, imageID: imageID)
+        }
         #if os(macOS)
         .onKeyPress(.leftArrow) { navigateLeft(); return .handled }
         .onKeyPress(.rightArrow) { navigateRight(); return .handled }

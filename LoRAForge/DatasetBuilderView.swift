@@ -31,6 +31,12 @@ struct DatasetBuilderView: View {
     @State private var showingSaveTemplate = false
     @State private var showingLoadTemplate = false
     @State private var selectedImageIDs: Set<UUID> = []
+    /// The last plain- or ⌘-clicked image (or keyboard move): where shift-click ranges start.
+    @State private var selectionAnchor: UUID?
+    /// The selection when the anchor was set; shift-click ranges are added to it.
+    @State private var shiftBase: Set<UUID> = []
+    /// An entry to scroll into view, set by keyboard moves and closing the Image Viewer.
+    @State private var revealEntryID: UUID?
     @State private var lightboxTarget: LightboxTarget?
     @State private var viewerModel = ImageViewerModel()
     #if os(macOS)
@@ -442,6 +448,7 @@ struct DatasetBuilderView: View {
 
     private var entryListContent: some View {
         ZStack(alignment: .bottom) {
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 1) {
                     headerBar
@@ -469,6 +476,9 @@ struct DatasetBuilderView: View {
                             onDeleteEntry: { deleteEntry(id: entry.id) },
                             onDoubleTapImage: { imageID in
                                 lightboxTarget = LightboxTarget(entryID: entry.id, imageID: imageID)
+                            },
+                            onSelectImage: { imageID, modifiers in
+                                select(imageID, modifiers: modifiers)
                             },
                             onCloneToEntry: { imageID in
                                 cloneImageToEntry(imageID: imageID, entryID: entry.id)
@@ -502,6 +512,12 @@ struct DatasetBuilderView: View {
             .onTapGesture {
                 selectedImageIDs.removeAll()
             }
+            .onChange(of: revealEntryID) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id)
+                revealEntryID = nil
+            }
+            }
 
             // Bottom toolbar for selected images
             if !selectedImageIDs.isEmpty {
@@ -515,6 +531,11 @@ struct DatasetBuilderView: View {
             selectedImageIDs.removeAll()
             return .handled
         }
+        .onKeyPress(.leftArrow) { moveSelection(.left) }
+        .onKeyPress(.rightArrow) { moveSelection(.right) }
+        .onKeyPress(.upArrow) { moveSelection(.up) }
+        .onKeyPress(.downArrow) { moveSelection(.down) }
+        .onKeyPress(.space) { openViewerOnSelection() }
         // Keeps the Image Viewer's window current; it can't observe `document` itself.
         .onChange(of: ImageViewerContent(document: document, visibleRanks: rankVisibility), initial: true) { _, content in
             viewerModel.content = content
@@ -539,9 +560,9 @@ struct DatasetBuilderView: View {
                         initialEntryID: target.entryID,
                         initialImageID: target.imageID,
                         onSetRank: { setRank(imageID: $1, entryID: $0, to: $2) },
-                        onDismiss: { lightboxTarget = nil }
+                        onDismiss: { viewerClosed() }
                     ),
-                    onClose: { lightboxTarget = nil }
+                    onClose: { viewerClosed() }
                 )
             } else {
                 lightboxManager.close()
@@ -549,6 +570,93 @@ struct DatasetBuilderView: View {
         }
         .onDisappear { lightboxManager.close() }
         #endif
+    }
+
+    // MARK: - Selection
+
+    /// The images on screen, as rows per entry, for keyboard moves and shift-click ranges.
+    private var imageGrid: ImageGrid {
+        ImageGrid(entries: filteredEntries, visibleRanks: rankVisibility)
+    }
+
+    private func setAnchor(_ id: UUID?) {
+        selectionAnchor = id
+        shiftBase = selectedImageIDs
+    }
+
+    /// Click: select one (a second click on the only selected image clears it). ⌘-click: toggle.
+    /// Shift-click: the images from the anchor to this one, added to the selection the anchor
+    /// was set with, so repeated shift-clicks re-extend from the same anchor.
+    private func select(_ imageID: UUID, modifiers: ImageClickModifiers) {
+        if modifiers.shift, let anchor = selectionAnchor {
+            let range = imageGrid.range(from: anchor, to: imageID)
+            if !range.isEmpty {
+                selectedImageIDs = shiftBase.union(range)
+                return
+            }
+        }
+        if modifiers.command {
+            if selectedImageIDs.contains(imageID) {
+                selectedImageIDs.remove(imageID)
+            } else {
+                selectedImageIDs.insert(imageID)
+            }
+            // The base excludes the anchor itself; the range re-adds it.
+            selectionAnchor = imageID
+            shiftBase = selectedImageIDs.subtracting([imageID])
+        } else {
+            selectedImageIDs = selectedImageIDs == [imageID] ? [] : [imageID]
+            selectionAnchor = selectedImageIDs.isEmpty ? nil : imageID
+            shiftBase = []
+        }
+    }
+
+    /// Arrow keys move a single selection like the Image Viewer; with nothing selected they
+    /// select the first image. Ignored with several images selected.
+    private func moveSelection(_ direction: ImageGrid.Direction) -> KeyPress.Result {
+        let grid = imageGrid
+        let target: UUID?
+        switch selectedImageIDs.count {
+        case 0: target = grid.first
+        case 1: target = selectedImageIDs.first.flatMap { grid.moved($0, direction) }
+        default: return .ignored
+        }
+        guard let target else { return selectedImageIDs.isEmpty ? .ignored : .handled }
+        selectSingle(target, in: grid)
+        return .handled
+    }
+
+    private func selectSingle(_ id: UUID, in grid: ImageGrid) {
+        selectedImageIDs = [id]
+        selectionAnchor = id
+        shiftBase = []
+        revealEntryID = grid.entryID(of: id)
+    }
+
+    /// Closing the Image Viewer selects the image it was last showing.
+    private func viewerClosed() {
+        lightboxTarget = nil
+        guard let last = viewerModel.lastViewed else { return }
+        viewerModel.lastViewed = nil
+        let grid = imageGrid
+        if grid.position(of: last.imageID) != nil {
+            selectSingle(last.imageID, in: grid)
+        }
+    }
+
+    /// Space opens the Image Viewer on the selected image, or on the anchor of several.
+    private func openViewerOnSelection() -> KeyPress.Result {
+        let id: UUID?
+        if selectedImageIDs.count == 1 {
+            id = selectedImageIDs.first
+        } else if let anchor = selectionAnchor, selectedImageIDs.contains(anchor) {
+            id = anchor
+        } else {
+            id = nil
+        }
+        guard let id, let entryID = imageGrid.entryID(of: id) else { return .ignored }
+        lightboxTarget = LightboxTarget(entryID: entryID, imageID: id)
+        return .handled
     }
 
     private var selectionToolbar: some View {
@@ -1083,6 +1191,7 @@ private struct EntryRow: View {
     let onSetRank: (UUID, ImageRank) -> Void
     let onDeleteEntry: () -> Void
     let onDoubleTapImage: (UUID) -> Void
+    let onSelectImage: (UUID, ImageClickModifiers) -> Void
     let onCloneToEntry: (UUID) -> Void
     let onAddToReferences: (UUID) -> Void
     let onRecallSettings: (UUID) -> Void
@@ -1270,40 +1379,33 @@ private struct EntryRow: View {
     }
 
     private var imageStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 4) {
-                ForEach(visibleImages) { image in
-                    ImageThumbnail(
-                        image: image,
-                        bundleURL: bundleURL,
-                        size: thumbnailSize,
-                        isSelected: selectedImageIDs.contains(image.id),
-                        onTap: { multi in selectImage(image.id, multiSelect: multi) },
-                        onDoubleTap: { onDoubleTapImage(image.id) },
-                        onSetRank: { rank in onSetRank(image.id, rank) },
-                        onCloneToEntry: { onCloneToEntry(image.id) },
-                        onAddToReferences: { onAddToReferences(image.id) },
-                        onRecallSettings: { onRecallSettings(image.id) },
-                        onExport: { onExport(image.id) }
-                    )
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 4) {
+                    ForEach(visibleImages) { image in
+                        ImageThumbnail(
+                            image: image,
+                            bundleURL: bundleURL,
+                            size: thumbnailSize,
+                            isSelected: selectedImageIDs.contains(image.id),
+                            onTap: { onSelectImage(image.id, $0) },
+                            onDoubleTap: { onDoubleTapImage(image.id) },
+                            onSetRank: { rank in onSetRank(image.id, rank) },
+                            onCloneToEntry: { onCloneToEntry(image.id) },
+                            onAddToReferences: { onAddToReferences(image.id) },
+                            onRecallSettings: { onRecallSettings(image.id) },
+                            onExport: { onExport(image.id) }
+                        )
+                        .id(image.id)
+                    }
                 }
+                .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private func selectImage(_ imageID: UUID, multiSelect: Bool) {
-        if multiSelect {
-            if selectedImageIDs.contains(imageID) {
-                selectedImageIDs.remove(imageID)
-            } else {
-                selectedImageIDs.insert(imageID)
-            }
-        } else {
-            if selectedImageIDs == [imageID] {
-                selectedImageIDs.removeAll()
-            } else {
-                selectedImageIDs = [imageID]
+            // Keeps a single selected image in view, e.g. after moving with the arrow keys.
+            .onChange(of: selectedImageIDs) { _, selection in
+                guard selection.count == 1, let id = selection.first,
+                      visibleImages.contains(where: { $0.id == id }) else { return }
+                proxy.scrollTo(id)
             }
         }
     }
@@ -1316,7 +1418,7 @@ private struct ImageThumbnail: View {
     let bundleURL: URL
     let size: CGFloat
     let isSelected: Bool
-    let onTap: (_ multiSelect: Bool) -> Void
+    let onTap: (ImageClickModifiers) -> Void
     let onDoubleTap: () -> Void
     let onSetRank: (ImageRank) -> Void
     let onCloneToEntry: () -> Void
@@ -1358,8 +1460,8 @@ private struct ImageThumbnail: View {
                 onDoubleTap()
                 lastTapTime = .distantPast
             } else {
-                let multiSelect = NSEvent.modifierFlags.contains(.command)
-                onTap(multiSelect)
+                let flags = NSEvent.modifierFlags
+                onTap(ImageClickModifiers(command: flags.contains(.command), shift: flags.contains(.shift)))
                 lastTapTime = now
             }
         }
@@ -1393,12 +1495,12 @@ private struct ImageThumbnail: View {
                 onDoubleTap()
                 lastTapTime = .distantPast
             } else {
-                onTap(false)
+                onTap(ImageClickModifiers())
                 lastTapTime = now
             }
         }
         .onLongPressGesture {
-            onTap(true)
+            onTap(ImageClickModifiers(command: true))
         }
         #endif
     }
