@@ -37,6 +37,10 @@ struct DatasetBuilderView: View {
     @State private var shiftBase: Set<UUID> = []
     /// An entry to scroll into view, set by keyboard moves and closing the Image Viewer.
     @State private var revealEntryID: UUID?
+    /// The entry being dragged to reorder, set when its drag starts.
+    @State private var draggingEntryID: UUID?
+    /// Where the insertion line is drawn during an entry drag.
+    @State private var dropIndicator: EntryDropIndicator?
     @State private var lightboxTarget: LightboxTarget?
     @State private var viewerModel = ImageViewerModel()
     #if os(macOS)
@@ -491,20 +495,16 @@ struct DatasetBuilderView: View {
                             },
                             onExport: { imageID in
                                 exportImages(Set([imageID]), fromEntryID: entry.id)
-                            }
+                            },
+                            onDragStarted: { draggingEntryID = entry.id }
                         )
-                        .dropDestination(for: String.self) { items, _ in
-                            guard let draggedIDString = items.first,
-                                  let draggedID = UUID(uuidString: draggedIDString),
-                                  draggedID != entry.id,
-                                  let fromIdx = document.entries.firstIndex(where: { $0.id == draggedID }),
-                                  let toIdx = document.entries.firstIndex(where: { $0.id == entry.id })
-                            else { return false }
-                            document.entries.move(fromOffsets: IndexSet(integer: fromIdx), toOffset: toIdx > fromIdx ? toIdx + 1 : toIdx)
-                            reindexPositions()
-                            onChanged()
-                            return true
-                        }
+                        .modifier(EntryDropTarget(
+                            entryID: entry.id,
+                            draggingEntryID: draggingEntryID,
+                            indicator: $dropIndicator,
+                            destination: { edge in reorderDestination(onto: entry.id, edge: edge) },
+                            perform: { edge in moveDraggedEntry(onto: entry.id, edge: edge) }
+                        ))
                     }
                 }
             }
@@ -1161,6 +1161,25 @@ struct DatasetBuilderView: View {
         #endif
     }
 
+    /// Where the entry being dragged would move to if dropped at `edge` of `targetID`, or nil
+    /// when nothing is being dragged or the drop would leave the order unchanged.
+    private func reorderDestination(onto targetID: UUID, edge: EntryReorder.Edge) -> (from: Int, to: Int)? {
+        guard let draggingEntryID,
+              let from = document.entries.firstIndex(where: { $0.id == draggingEntryID }),
+              let target = document.entries.firstIndex(where: { $0.id == targetID }),
+              let to = EntryReorder.destination(moving: from, to: target, edge: edge)
+        else { return nil }
+        return (from, to)
+    }
+
+    private func moveDraggedEntry(onto targetID: UUID, edge: EntryReorder.Edge) {
+        defer { draggingEntryID = nil; dropIndicator = nil }
+        guard let move = reorderDestination(onto: targetID, edge: edge) else { return }
+        document.entries.move(fromOffsets: IndexSet(integer: move.from), toOffset: move.to)
+        reindexPositions()
+        onChanged()
+    }
+
     private func reindexPositions() {
         for i in document.entries.indices {
             document.entries[i].position = i + 1
@@ -1196,6 +1215,7 @@ private struct EntryRow: View {
     let onAddToReferences: (UUID) -> Void
     let onRecallSettings: (UUID) -> Void
     let onExport: (UUID) -> Void
+    let onDragStarted: () -> Void
 
     private var visibleImages: [ImageDocument] {
         entry.images.filter { visibleRanks.contains($0.rank) }
@@ -1309,11 +1329,40 @@ private struct EntryRow: View {
             Spacer(minLength: 4)
         }
         .contentShape(Rectangle())
-        .draggable(entry.id.uuidString) {
-            Text(entry.name)
-                .padding(8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+        .onDrag {
+            onDragStarted()
+            return NSItemProvider(object: entry.id.uuidString as NSString)
+        } preview: {
+            dragGhost
         }
+    }
+
+    /// What follows the pointer while the entry is dragged: a compact copy of the header.
+    private var dragGhost: some View {
+        HStack(spacing: 10) {
+            finalThumbnail
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(String(format: "%03d", entry.position))
+                        .font(.system(.headline, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Text(entry.name)
+                        .font(.subheadline.weight(.heavy))
+                        .lineLimit(1)
+                }
+                Text(captionPreview)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(width: 360, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 1))
     }
 
     private var entryButtons: some View {
@@ -1710,4 +1759,93 @@ private struct DiscardFinalAlert: Identifiable {
     let id = UUID()
     let imageID: UUID
     let entryID: UUID
+}
+
+// MARK: - Entry drop target
+
+/// The insertion line shown while an entry is dragged: at one edge of one entry's row.
+struct EntryDropIndicator: Equatable {
+    var entryID: UUID
+    var edge: EntryReorder.Edge
+}
+
+/// Makes an entry row a drop target for reordering: the top half of the row drops before the
+/// entry, the bottom half after it, and an accent line marks the spot. Drops that would leave
+/// the order unchanged show no line and do nothing.
+private struct EntryDropTarget: ViewModifier {
+    let entryID: UUID
+    let draggingEntryID: UUID?
+    @Binding var indicator: EntryDropIndicator?
+    let destination: (EntryReorder.Edge) -> (from: Int, to: Int)?
+    let perform: (EntryReorder.Edge) -> Void
+
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .onDrop(of: [.plainText], delegate: EntryDropDelegate(
+                entryID: entryID, draggingEntryID: draggingEntryID, height: height,
+                indicator: $indicator, destination: destination, perform: perform
+            ))
+            .overlay(alignment: indicator?.edge == .after ? .bottom : .top) {
+                if let indicator, indicator.entryID == entryID {
+                    Capsule()
+                        .fill(Color.accentColor)
+                        .frame(height: 3)
+                        .padding(.horizontal, 4)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+private struct EntryDropDelegate: DropDelegate {
+    let entryID: UUID
+    let draggingEntryID: UUID?
+    let height: CGFloat
+    @Binding var indicator: EntryDropIndicator?
+    let destination: (EntryReorder.Edge) -> (from: Int, to: Int)?
+    let perform: (EntryReorder.Edge) -> Void
+
+    private func edge(_ info: DropInfo) -> EntryReorder.Edge {
+        info.location.y < height / 2 ? .before : .after
+    }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        draggingEntryID != nil && info.hasItemsConforming(to: [.plainText])
+    }
+
+    func dropEntered(info: DropInfo) { _ = dropUpdated(info: info) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let edge = edge(info)
+        guard destination(edge) != nil else {
+            // Still answer .move: a row that answers .cancel stops receiving updates until the
+            // pointer leaves it, so the line would never appear in its other half.
+            if indicator?.entryID == entryID { indicator = nil }
+            return DropProposal(operation: .move)
+        }
+        let new = EntryDropIndicator(entryID: entryID, edge: edge)
+        if indicator != new { indicator = new }
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        if indicator?.entryID == entryID { indicator = nil }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let edge = edge(info)
+        indicator = nil
+        guard let expected = draggingEntryID, destination(edge) != nil,
+              let provider = info.itemProviders(for: [.plainText]).first
+        else { return false }
+        // Confirm the drag carries this entry, so a stray text drag can't move anything.
+        _ = provider.loadObject(ofClass: String.self) { string, _ in
+            guard string == expected.uuidString else { return }
+            Task { @MainActor in perform(edge) }
+        }
+        return true
+    }
 }
