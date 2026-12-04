@@ -117,16 +117,14 @@ struct GenerationEditorView: View {
                 let available = max(geo.size.height - 56 - CGFloat(warningLines) * 20, 0)
                 VStack(alignment: .leading, spacing: 4) {
                     promptHeader("Prompt", text: $entry.generationPrompt, showsPreview: true)
-                    TextEditor(text: $entry.generationPrompt)
-                        .font(.body)
+                    SpellCheckedTextEditor(text: $entry.generationPrompt, macros: macros)
                         .frame(height: available * 0.6)
                         .onChange(of: entry.generationPrompt) { onChanged() }
                     macroWarnings(promptExpansion)
 
                     promptHeader("Negative prompt", text: $entry.generationNegativePrompt, showsPreview: false)
                         .padding(.top, 8)
-                    TextEditor(text: $entry.generationNegativePrompt)
-                        .font(.body)
+                    SpellCheckedTextEditor(text: $entry.generationNegativePrompt, macros: macros)
                         .frame(height: available * 0.4)
                         .onChange(of: entry.generationNegativePrompt) { onChanged() }
                     macroWarnings(negativeExpansion)

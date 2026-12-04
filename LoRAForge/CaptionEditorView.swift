@@ -240,8 +240,7 @@ struct CaptionEditorView: View {
                     .padding(6)
                     .background(Color.gray.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
             } else {
-                TextEditor(text: $entry.manualCaptionText)
-                    .font(.body)
+                SpellCheckedTextEditor(text: $entry.manualCaptionText)
                     .frame(minHeight: 60, maxHeight: 100)
                     .onChange(of: entry.manualCaptionText) { updatePreview(); onChanged() }
             }

@@ -150,4 +150,19 @@ struct MacroExpanderTests {
         #expect(old.sourcePrompt == nil)
         #expect(old.editablePrompt == "p")
     }
+
+    @Test("Reference ranges are UTF-16 ranges of each <Name>")
+    func referenceRanges() {
+        let text = "café 👩 <Style>, <Character Description><Style>\n<open and <x\ny> <Style"
+        let refs = MacroExpander.referenceRanges(in: text)
+        let ns = text as NSString
+        #expect(refs.map(\.name) == ["Style", "Character Description", "Style"])
+        #expect(refs.map { ns.substring(with: $0.range) } == ["<Style>", "<Character Description>", "<Style>"])
+    }
+
+    @Test("Defined check ignores case and spaces")
+    func definedCheck() {
+        #expect(MacroExpander.isDefined(" style ", in: [style]))
+        #expect(!MacroExpander.isDefined("Styles", in: [style]))
+    }
 }

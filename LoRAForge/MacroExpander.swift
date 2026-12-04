@@ -50,6 +50,20 @@ enum MacroExpander {
         return result
     }
 
+    /// Every `<Name>` reference in the text, with its UTF-16 range (for text views) and its
+    /// trimmed name. Uses the same pattern as `expand`, so what is highlighted is what expands.
+    static func referenceRanges(in text: String) -> [(range: NSRange, name: String)] {
+        text.matches(of: pattern).map { match in
+            (NSRange(match.range, in: text), String(match.output.1).trimmingCharacters(in: .whitespaces))
+        }
+    }
+
+    /// Whether a reference name matches one of the macros.
+    static func isDefined(_ name: String, in macros: [ProjectMacro]) -> Bool {
+        let k = key(name)
+        return macros.contains { key($0.name) == k }
+    }
+
     static func expand(_ text: String, macros: [ProjectMacro]) -> Expansion {
         let lookup = Dictionary(macros.map { (key($0.name), $0) }, uniquingKeysWith: { first, _ in first })
         var unresolved: [String] = []
