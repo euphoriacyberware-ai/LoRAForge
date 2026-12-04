@@ -1,0 +1,201 @@
+{
+  "template" : {
+    "createdAt" : "2026-12-01T22:26:49Z",
+    "name" : "CX v7 Character K2T",
+    "prompts" : [
+      {
+        "entryName" : "1:1 head, front",
+        "generateCount" : 1,
+        "order" : 0,
+        "text" : "Clean studio portrait photograph, a tight frame-filling close-up of the face, shot at eye level on a 100mm lens against a plain mid-grey backdrop. <photo style>\n<character description>\n\n<character name> faces the camera directly with a neutral, relaxed expression, eyes looking straight into the lens, head level and upright. <her-his> face is centred and fills most of the square frame: the top of the frame sits just above <her-his> hair and the bottom at the base of <her-his> neck, with the complete head, natural hairline, both eyes, nose, mouth and chin in view and a small margin around the hair and chin. A large soft light from camera-right lights <her-his> face evenly, with gentle shadows on the far side that reveal the structure of the cheekbones, nose and jaw, and soft catchlights in both eyes. The mid-grey backdrop is smooth and even behind <her-his> head. Sharp focus across the whole face, faithful natural skin tones, natural skin texture with visible pores and fine stray hairs, subtle film grain. The mood is plain, calm and neutral."
+      },
+      {
+        "entryName" : "1:1 head, front, formal grooming",
+        "generateCount" : 1,
+        "order" : 1,
+        "text" : "Clean studio portrait photograph, a tight frame-filling close-up of the face, shot at eye level on a 100mm lens against a plain mid-grey backdrop. <photo style>\n<character description>\n\n<character name> is styled with <formal grooming>. <she-he> faces the camera directly with a neutral, relaxed expression, eyes looking straight into the lens, head level and upright. <her-his> face is centred and fills most of the square frame: the top of the frame sits just above <her-his> hair and the bottom at the base of <her-his> neck, with the complete head, hairline, both eyes, nose, mouth and chin in view and a small margin around the hair and chin. A large soft light from camera-right lights <her-his> face evenly, with gentle shadows on the far side that reveal the structure of the cheekbones, nose and jaw, and soft catchlights in both eyes. The mid-grey backdrop is smooth and even behind <her-his> head. Sharp focus across the whole face, faithful natural skin tones, natural skin texture with visible pores beneath the styling, subtle film grain. The mood is plain, calm and neutral."
+      },
+      {
+        "entryName" : "1:1 head, profile",
+        "generateCount" : 1,
+        "order" : 2,
+        "text" : "Clean studio profile portrait photograph, a tight frame-filling close-up of the head in true profile, shot at eye level on a 100mm lens from directly beside the head, against a plain mid-grey backdrop. <photo style>\n<character description>\n\n<character name> is in true profile, facing the right edge of the frame, head level and upright, with a neutral, relaxed expression and gaze level ahead. <her-his> complete head is centred and fills most of the square frame: the top of the frame sits just above <her-his> hair and the bottom at the base of <her-his> neck, with the hairline, the visible eye, nose, lips, chin and ear in view and a small margin in front of the nose and behind the hair. A large soft light from camera-right, in front of <her-his> face, lights the profile evenly, with gentle shadows toward the ear and the back of the head. The mid-grey backdrop is smooth and even. Sharp focus along the whole profile, faithful natural skin tones, natural skin texture with visible pores, subtle film grain. The mood is plain, calm and neutral."
+      },
+      {
+        "entryName" : "1:1 head, three-quarter",
+        "generateCount" : 1,
+        "order" : 3,
+        "text" : "Low-key fine-art portrait photograph, a tight close-up of the face, shot at eye level on an 85mm lens. <photo style>\n<character description>\n\n<character name> turns <her-his> face slightly to <her-his> left in a gentle three-quarter angle, eyes gazing just past the camera with a thoughtful expression. A strong warm directional light from camera-right creates a classic Rembrandt pattern: warm light sculpts the near side of <her-his> face, while the far side falls into soft shadow with a small triangle of light under the eye. The background falls to near-black. Natural skin texture with visible pores in the lit areas. The mood is pensive and quietly intense."
+      },
+      {
+        "entryName" : "1:1 head, looking left",
+        "generateCount" : 1,
+        "order" : 4,
+        "text" : "Clean studio portrait photograph, a close-up from the shoulders up, shot at eye level on a 100mm lens against a plain mid-grey paper backdrop. <photo style>\n<character description>\n\n<character name> turns <her-his> head and looks toward the left edge of the frame with a warm, natural smile, wearing <plain top>. A large softbox camera-right lights <her-his> face from the side, with a smooth falloff into soft shadow on the far side and a single square catchlight in <her-his> eyes. The mid-grey backdrop is evenly lit and seamless behind <her-him>. Crisp natural skin texture with visible pores and fine individual hairs. The mood is clean and composed."
+      },
+      {
+        "entryName" : "1:1 head, eyes closed",
+        "generateCount" : 1,
+        "order" : 5,
+        "text" : "Intimate outdoor portrait photograph at golden hour, a tight close-up of the face, shot at eye level on an 85mm lens at f\/1.8 with creamy bokeh. <photo style>\n<character description>\n\n<character name> stands in a meadow at sunset with <her-his> eyes gently closed and <her-his> chin tilted slightly down and to the left, a faint private smile on <her-his> lips. Warm low sunlight from behind <her-him> creates a luminous halo through <her-his> hair and a thin rim of warm light along <her-his> cheekbone and jaw. Light bouncing off the grass keeps <her-his> features warmly visible. The background is a soft blur of amber grass and gold sky. Natural skin texture with fine vellus hair glowing in the backlight. The mood is serene and privately content."
+      },
+      {
+        "entryName" : "1:1 head and shoulders, calm",
+        "generateCount" : 1,
+        "order" : 6,
+        "text" : "Intimate amateur portrait photograph, a close-up from the shoulders up, shot at eye level on an 85mm lens with shallow depth of field. <photo style>\n<character description>\n\n<character name> looks softly into the camera with a calm, relaxed expression, wearing <portrait top>. Directional natural daylight from a window camera-left lights one side of <her-his> face, revealing the contours of the cheekbone, nose and jaw, while the other side falls into pronounced, soft-edged shadow with only faint fill from the room. A clear window catchlight shows in <her-his> eyes. Behind <her-him>, a lived-in residential interior falls into a soft blur of neutral tones. Natural skin texture with visible pores and fine stray hairs. The mood is quiet, intimate and natural."
+      },
+      {
+        "entryName" : "1:1 waist-up, rear three-quarter, looking right",
+        "generateCount" : 1,
+        "order" : 7,
+        "text" : "Casual amateur snapshot taken by a companion during a walk through a park, a medium shot from the waist up at standing eye level, 50mm lens with moderate depth of field. <photo style>\n<character description>\n\n<character name> is wearing <walking outfit> and has paused on a park path, turning partially back toward the camera as the companion taking the photo catches up from behind, <her-his> head, shoulders and upper body turning together in a natural, relaxed movement. The camera sees <her-him> from a rear three-quarter angle, with part of <her-his> back and the side of <her-his> face visible. <her-his> arms hang comfortably at <her-his> sides, and <she-he> has a spontaneous, mildly amused expression while listening. <she-he> stands slightly left of centre, with the park path, trees, grass and surrounding greenery clearly visible around <her-him>. Natural overcast daylight with soft directional shadows beneath the trees, subdued highlights and natural outdoor colours. Natural skin texture with visible pores and fine stray hairs. The mood is casual and friendly, an ordinary moment during a walk through the park."
+      },
+      {
+        "entryName" : "1:1 head and shoulders laughing",
+        "generateCount" : 1,
+        "order" : 8,
+        "text" : "Candid outdoor portrait photograph, a close-up from the shoulders up, shot from a slightly low angle on a 50mm lens. <photo style>\n<character description>\n\n<character name> laughs hard, head tipped back, mouth wide open in a full laugh, eyes creased almost shut, cheeks lifted, wearing <urban top>. Bright overcast daylight from directly above lights <her-his> forehead, cheekbones and teeth, with soft shade under <her-his> brows and chin. Behind <her-him>, a pale white-grey sky fills most of the frame, with the blurred edge of a city rooftop at the lower corner. Natural skin texture with visible pores, laugh lines around the eyes and fine stray hairs. The mood is spontaneous and joyful."
+      },
+      {
+        "entryName" : "1:1 head and upper body",
+        "generateCount" : 1,
+        "order" : 9,
+        "text" : "Candid amateur photograph in a cafe, a close-up from the shoulders up, shot from a slightly high angle on a 35mm lens with shallow depth of field. <photo style>\n<character description>\n\n<character name> sits at a small cafe table at night, head bowed, crying quietly, eyes red-rimmed and wet, brows drawn together, a tear running down one cheek, lips pressed tight, wearing <cafe top>. A warm pendant lamp hanging directly above lights the top of <her-his> head and the wet track on <her-his> cheek, with warm shadows under <her-his> eyes and chin. Behind <her-him>, dark wood panelling and shelves of jars fall into deep warm blur. Natural skin texture with visible pores, blotchy flush around the eyes and nose. The mood is raw and private grief."
+      },
+      {
+        "entryName" : "1:1 head and upper body, formal grooming",
+        "generateCount" : 1,
+        "order" : 10,
+        "text" : "Intimate candid photograph taken during dinner at a restaurant at night, framed from the chest up, shot from across the table at seated eye level on a 50mm lens at f\/2.8. <photo style>\n<character description>\n\n<character name> is styled with <formal grooming> and wears <formal outfit>. <she-he> sits naturally at the dining table, mid-conversation with someone seated just to the right of the camera, <her-his> eyes and attention turned toward that companion with a spontaneous, gently amused smile. One hand rests on the tablecloth beside <her-his> dinner plate, and the other is raised in a small conversational gesture. The edge of the table runs along the bottom of the frame, with a partially eaten meal, cutlery and a wine glass in the soft foreground. Behind <her-him>, two or three other diners at nearby tables and warm wall lights blur softly, still clearly a restaurant interior. Warm ambient restaurant light falls unevenly in pools, leaving natural shadows across <her-his> face, with subdued amber highlights, rich shadow tones and true skin colour under warm artificial light. Natural skin texture with visible pores beneath the styling, subtle low-light grain. The mood is relaxed, sociable and intimate, an unposed moment from an enjoyable evening out."
+      },
+      {
+        "entryName" : "1:1 retail workplace, hips-up framing",
+        "generateCount" : 1,
+        "order" : 11,
+        "text" : "Candid workplace photograph, a medium shot from the hips up at head height, 50mm lens, shot from directly across a retail checkout counter. <photo style>\n<character description>\n\n<character name> stands behind the counter in a relaxed, slightly slouched posture, leaning forward with one elbow on the countertop and the side of <her-his> head resting in that hand. <her-his> other hand lazily turns a page of an open magazine lying on the counter. <she-he> is wearing <retail top>. <she-he> looks down at the magazine with a bored, disengaged expression: heavy-lidded eyes, slack facial muscles and a faintly impatient set to the mouth. The countertop fills the lower foreground with the open magazine clearly visible, and <her-his> face, shoulders, supporting elbow and page-turning hand are all within the frame. Behind <her-him>, shelves of assorted retail merchandise and a few store fixtures fall into a soft natural blur while <she-he> and the magazine stay in sharp focus. Soft, slightly flat fluorescent light from overhead ceiling panels lights the scene evenly, with gentle shadows beneath the chin and around the eyes and a faint cool cast. Natural skin texture with visible pores, natural fabric folds and ordinary retail-store details. The mood is mundane, unposed and quietly bored, a slow afternoon in a long, uneventful shift."
+      },
+      {
+        "entryName" : "1:1 medium body, from behind",
+        "generateCount" : 1,
+        "order" : 12,
+        "text" : "Candid amateur photograph, a medium shot from the thighs up, seen from behind at eye level, 35mm lens. <photo style>\n<character description>\n\n<character name> stands with <her-his> back to the camera in a gym locker room, opening an empty metal locker with one hand while a gym bag hangs from its strap in the other. <she-he> is wearing <gym outfit>. <her-his> hair, shoulders, back and hips are in clear view. Soft ambient light from ceiling fixtures above lights <her-him> evenly. Rows of painted metal lockers and a wooden bench fill the background. Fabric texture and natural skin texture visible. The mood is candid and routine."
+      },
+      {
+        "entryName" : "1:1 full body",
+        "generateCount" : 1,
+        "order" : 13,
+        "text" : "Candid lifestyle photograph, a full-body shot at eye level, 50mm lens with a softly blurred background. <photo style>\n<character description>\n\n<character name> sits cross-legged on the grass in a park, leaning back slightly on <her-his> hands, face tilted upward toward patches of sunlight with a relaxed, happy smile. <she-he> is wearing <summer top> and <summer bottom>. <her-his> whole body is in frame, from head to crossed feet. Sunlight filtering through the tree canopy above scatters warm dappled patches across <her-his> face, arms and legs, with soft green-tinted shade between them. Behind <her-him>, the park is a soft-focus wash of green grass, trees and open sky at the edges. Natural skin texture and fabric weave visible in the sunlit patches. The mood is warm, unhurried and quietly happy."
+      },
+      {
+        "entryName" : "2:3 Studio front",
+        "generateCount" : 1,
+        "order" : 14,
+        "text" : "Clean studio reference photograph, a full-body shot from head to feet at chest height, 50mm lens, the whole figure centred with space above the head and below the feet. <photo style>\n<character description>\n\n<character name> stands facing the camera squarely, weight even on both feet set hip-width apart, arms relaxed at <her-his> sides, with a neutral, relaxed expression, wearing <studio outfit>. Two large softboxes either side of the camera light <her-him> evenly from head to toe with soft, faint shadows. The background is a seamless mid-grey paper backdrop curving into the floor. Fabric texture, seams and natural skin texture visible. The mood is plain and matter-of-fact."
+      },
+      {
+        "entryName" : "2:3 Studio Profile",
+        "generateCount" : 1,
+        "order" : 15,
+        "text" : "Clean studio reference photograph, a full-body shot from head to feet at chest height, 50mm lens, the whole figure centred with space above the head and below the feet. <photo style>\n<character description>\n\n<character name> stands in true profile, facing the right edge of the frame, weight even on both feet, arms relaxed at <her-his> sides, with a neutral expression and gaze level ahead, wearing <studio outfit>. The line of <her-his> posture is clear from head to heel: neck, shoulders, back, hips, legs. Two large softboxes light <her-him> evenly with soft, faint shadows. The background is a seamless mid-grey paper backdrop curving into the floor. Fabric texture, seams and natural skin texture visible. The mood is plain and matter-of-fact."
+      },
+      {
+        "entryName" : "2:3 Studio Rear",
+        "generateCount" : 1,
+        "order" : 16,
+        "text" : "Clean studio reference photograph, a full-body shot from head to feet at chest height, shot from directly behind on a 50mm lens, the whole figure centred with space above the head and below the feet. <photo style>\n<character description>\n\n<character name> stands with <her-his> back to the camera, weight even on both feet set hip-width apart, arms relaxed at <her-his> sides, wearing <studio outfit>. <her-his> hair, shoulders, back, hips and the backs of <her-his> legs are in clear view. Two large softboxes light <her-him> evenly with soft, faint shadows. The background is a seamless mid-grey paper backdrop curving into the floor. Fabric texture, seams and natural skin texture visible. The mood is plain and matter-of-fact."
+      },
+      {
+        "entryName" : "2:3 medium body, urban night, formal grooming",
+        "generateCount" : 1,
+        "order" : 17,
+        "text" : "Candid nighttime street photograph taken by a companion standing a few steps away, a medium-wide shot framed from the knees up from a slightly low angle on a 24mm wide-angle lens. <photo style>\n<character description>\n\n<character name> is styled with <formal grooming> and wears <formal outfit>. <she-he> stands near the curb on a wet city sidewalk at night, waiting for a taxi after an evening out, weight resting naturally on one leg and a mobile phone held loosely in one hand. <she-he> looks along the street toward the approaching traffic on the right with a relaxed, slightly expectant expression, <her-his> face in three-quarter view. <she-he> stands in the left third of the frame, and the wet sidewalk, the curb, lit storefronts and passing cars with streaking headlights fill the rest of the composition, clearly a city street. Magenta and cyan light from nearby neon signs falls unevenly across <her-his> clothing and hair, while a warm overhead streetlight lights part of <her-his> face. The wet pavement reflects the surrounding coloured lights, and the darker stretches of street keep rich shadows with subtle detail. Vivid natural night colours with distinct magenta, cyan and warm artificial sources, realistic fabric sheen, natural skin texture and subtle low-light grain. The mood is casual and atmospheric, an ordinary moment at the end of an evening out."
+      },
+      {
+        "entryName" : "2:3 full body, winter",
+        "generateCount" : 1,
+        "order" : 18,
+        "text" : "Candid action photograph, a full-body shot at eye level, 85mm lens with a fast shutter freezing the motion. <photo style>\n<character description>\n\n<character name> runs toward the camera across a snowy park, mid-stride with one foot off the ground and arms swinging, laughing openly with mouth wide and eyes bright. <she-he> is wearing <winter outfit>. <her-his> whole body is in frame, from head to feet kicking up snow. Flat, cold overcast daylight lights <her-him> evenly, with the white snow bouncing soft light up into <her-his> face. Behind <her-him>, bare trees and a pale grey sky fade into soft focus. Flushed cheeks, visible breath in the cold air, snow flecks on fabric. The mood is playful and exhilarated."
+      },
+      {
+        "entryName" : "2:3 full body, walking away, residential street",
+        "generateCount" : 1,
+        "order" : 19,
+        "text" : "Candid environmental street photograph, a full-body shot from behind at standing eye level, 50mm lens with moderate depth of field, taken from several metres behind. <photo style>\n<character description>\n\n<character name> walks away from the camera along the sidewalk of a quiet residential street, mid-stride with a natural, unhurried gait, wearing <urban outfit> and carrying <urban holding>. <her-his> head faces ahead along the sidewalk. <her-his> whole body fills a little over half the frame height, from head to feet on the pavement, with the sidewalk, houses, front gardens and roadside trees clearly visible around and beyond <her-him>. Soft afternoon daylight lights the street, with gentle shadows from the trees falling across the pavement. Natural outdoor colours, natural fabric movement and subtle texture in the pavement and greenery. The mood is ordinary and unhurried, a moment from a daily walk home."
+      },
+      {
+        "entryName" : "3:4 medium body, preparing food, kitchen",
+        "generateCount" : 1,
+        "order" : 20,
+        "text" : "Candid documentary photograph inside a lived-in home kitchen, a medium shot from the thighs up at natural standing eye level, 50mm lens. <photo style>\n<character description>\n\n<character name> stands at a kitchen counter preparing vegetables on a wooden cutting board, wearing <cozy outfit>. <she-he> is seen from a three-quarter side angle, holding a kitchen knife in <her-his> right hand while the curled fingers of <her-his> left hand steady a carrot on the board, a small pile of sliced carrot and a halved bell pepper beside it. <she-he> looks down at the cutting board with a relaxed, attentive expression. Both hands, the knife and the food on the board are clearly visible, with the counter running alongside <her-him> at a natural height. Wooden cabinets, a tiled backsplash, a kettle and ordinary kitchen utensils fill the background at realistic scale, softening slightly with distance. Soft natural daylight from a kitchen window camera-left lights <her-his> face and the work surface, with gentle shadows beneath the upper cabinets. Natural household colours, natural skin texture with visible pores, soft fabric folds, wood grain and the fresh, glossy texture of the cut vegetables. The mood is quiet and practical, an unobserved moment while preparing an everyday meal."
+      },
+      {
+        "entryName" : "3:4 full body, sitting profile",
+        "generateCount" : 1,
+        "order" : 21,
+        "text" : "Quiet documentary photograph, a full-body shot at seated eye level, 50mm lens. <photo style>\n<character description>\n\n<character name> sits in true profile, facing the left edge of the frame, on a simple wooden chair, body relaxed and hands resting in <her-his> lap, wearing <plain outfit>, <her-his> hair tied neatly back in a short ponytail. <her-his> gaze is directed straight ahead along the profile with a still, thoughtful expression. <her-his> whole body and the chair are in frame, from head to feet on the floor. Soft natural light from a window camera-left, in front of <her-him>, falls evenly along <her-his> profile, lighting <her-his> cheek, chest and the line of <her-his> legs. The background is a soft out-of-focus pale interior wall. The mood is still and unposed."
+      },
+      {
+        "entryName" : "3:4 full body, reclining on sofa, watching television",
+        "generateCount" : 1,
+        "order" : 22,
+        "text" : "Candid domestic lifestyle photograph, a medium-wide full-body shot at seated eye level, 50mm lens, taken from beside the television across the living room at an oblique angle to the sofa. <photo style>\n<character description>\n\n<character name> reclines comfortably along a living room sofa at night, wearing <sleepwear>. <her-his> upper body rests against a cushion at one end of the sofa, legs extended along the seat with the knees slightly bent and <her-his> feet resting at the far end. One hand loosely holds a television remote, and the other rests on <her-his> stomach. <she-he> watches the television just past the right edge of the frame with a relaxed, absorbed expression, unaware of the camera. <her-his> whole reclining body is in frame together with the sofa, scattered cushions, the corner of a wooden coffee table in the foreground and the surrounding room, and the sofa cushions compress naturally under <her-his> weight. A warm table lamp at the end of the sofa lights the room softly, while faint cool blue light from the television flickers across <her-his> face. Warm ambient colours contrast gently with the cooler screen light. Natural skin texture with visible pores, soft fabric folds and woven upholstery texture. The mood is comfortable, private and unhurried, an ordinary evening relaxing at home."
+      },
+      {
+        "entryName" : "3:4 medium body, bookshop",
+        "generateCount" : 1,
+        "order" : 23,
+        "text" : "Casual documentary photograph taken while browsing in a small independent bookshop, a medium shot from the thighs up at standing eye level, 50mm lens with moderate depth of field, shot from a short distance along a narrow aisle. <photo style>\n<character description>\n\n<character name> is wearing <library outfit> and has paused beside a bookshelf to look through a book just taken from the shelf. <she-he> stands at an oblique angle to the camera, holding the open book at waist height, one hand supporting its spine and the other turning a page. <her-his> head is inclined slightly forward, attention absorbed in the book with a naturally concentrated expression, unaware of the camera. The edge of a nearby bookshelf enters the right side of the foreground, softly out of focus, making the composition slightly asymmetric. Closely packed books, worn wooden shelves and the narrow aisle surround <her-him>. Strong directional afternoon sunlight enters through a window at the far end of the aisle on the left, lighting the left side of <her-his> face, <her-his> hands and the open pages. The tall shelves block much of the light, casting pronounced shadows across <her-him> and the surrounding shelves, and the opposite side of the aisle falls into deep, cool shade. Rich natural wood and paper tones, warm sunlit highlights against cooler interior shadows, with the contrast between lit and shaded areas held in the exposure. Natural skin texture with visible pores, visible paper grain, worn book spines and natural fabric folds. The mood is quiet, absorbed and unposed, an ordinary moment of browsing."
+      },
+      {
+        "entryName" : "3:4 full body, swimwear, wet hair",
+        "generateCount" : 1,
+        "order" : 24,
+        "text" : "Candid amateur photograph, a full-body shot from a high angle, slightly to one side, 35mm lens. <photo style>\n<character description>\n\n<character name> is wearing <beach shower outfit>, standing barefoot on the wooden slats of an outdoor beach shower in slight profile, face tipped up into the shower spray with eyes closed, rinsing <herself-himself>. <her-his> hair is soaking wet and dripping. Water streams over <her-his> hair, shoulders, torso and legs, with natural body proportions. <her-his> whole body is in frame, from upturned face to bare feet. A weathered wooden shower post with a chrome shower head rises beside <her-him>, and pale sand, beach grass and a strip of bright blue sea fill the background below. Bright midday sunlight from above and behind catches the falling water and sparkles across <her-his> wet hair and skin. Bright sunlit colour, wet skin highlights, beaded water droplets and dark wet patches on the wooden slats. The mood is refreshing, carefree and unselfconscious."
+      },
+      {
+        "entryName" : "3:4 full body, swimwear",
+        "generateCount" : 1,
+        "order" : 25,
+        "text" : "Candid summer photograph, a full-body shot from a high angle looking down, 35mm lens. <photo style>\n<character description>\n\n<character name> kneels with knees apart at the water's edge on a beach, shallow water lapping around <her-his> bare knees, shoulders slightly back. <she-he> is wearing <beach outfit>. <her-his> face is turned slightly upward into the bright open sky with a happy, relaxed expression. <her-his> whole body is in frame, from head to feet in the wet sand. Bright, slightly diffused daylight lights <her-him> from above and slightly in front. Behind <her-him> are open water, pale sky and a soft horizon. Wet sand, water droplets and natural skin texture visible. The mood is open, free and summery."
+      },
+      {
+        "entryName" : "3:4 full body, lingerie",
+        "generateCount" : 1,
+        "order" : 26,
+        "text" : "Low-key available-light candid domestic photograph at night, a full-body shot at standing eye level on a 50mm lens, taken from across the bedroom, the whole figure from head to bare feet inside the frame with a little space around it. <photo style>\n<character description>\n\n<character name> is wearing <lingerie outfit> and stands barefoot beside a wooden dresser, getting ready and choosing clothes to wear. <she-he> stands in a natural three-quarter side view with relaxed shoulders, head inclined slightly forward, looking down into a partly open drawer with a quiet, thoughtful expression. One hand rests on the edge of the open drawer, and the other holds a loosely folded shirt. <she-he> stands slightly left of centre, with the dresser, an unmade bed, closed curtains over the window and a few everyday belongings around a lived-in bedroom at realistic scale. A single dim bedside lamp on a nightstand to the right of the dresser lights the dark room, casting a small pool of warm amber light that falls unevenly across <her-him>, with pronounced shadows and natural falloff. The far corners of the room recede into near darkness. Subdued highlights, deep shadow tones and faint reflected fill, the dim atmosphere held in the exposure with <her-his> face and figure still clearly readable. Natural skin texture, fabric texture, warm tungsten colour and subtle low-light grain. The mood is quiet, private and ordinary, an unremarkable moment in a daily routine."
+      },
+      {
+        "entryName" : "4:3 full body, seated on public bench, waiting",
+        "generateCount" : 1,
+        "order" : 27,
+        "text" : "Quiet environmental documentary photograph, a medium-wide full-body shot at seated eye level, 50mm lens, taken from several metres away at a gentle three-quarter angle. <photo style>\n<character description>\n\n<character name> sits on a wooden public bench beside a paved pedestrian walkway in a landscaped town square, wearing <outdoor exercise outfit>. <she-he> sits comfortably with <her-his> feet resting on the pavement, one arm lying along the back of the bench and the other hand resting in <her-his> lap. <she-he> looks toward the left of the frame with a patient, slightly expectant expression, as though waiting for someone to arrive. <she-he> sits in the right third of the frame, and the seated figure fills a little under half the frame height, with the whole bench and <her-his> whole body in view. Paved walkways, planted flower beds, trees and the facades of nearby buildings surround <her-him> and fill the open space to the left, all at believable scale. Soft afternoon daylight from the left lights <her-his> face and the square, with gentle dappled shadows cast by the nearby trees. Natural outdoor colours, moderate depth of field, natural skin texture, fabric folds and weathered wood grain on the bench. The mood is quiet, expectant and unposed, a passing moment in an ordinary day."
+      },
+      {
+        "entryName" : "4:3 full body, crouching",
+        "generateCount" : 1,
+        "order" : 28,
+        "text" : "Candid amateur photograph taken with a harsh direct on-camera flash, a full-body shot at eye level, 35mm lens. <photo style>\n<character description>\n\n<character name> crouches low in a cluttered storeroom, one knee down and the other bent, reaching with both hands to lift a heavy cardboard box from a bottom shelf, brow furrowed in a focused expression. <she-he> is wearing <work uniform>. <her-his> whole body is in frame, from head to feet. The flash lights <her-him> brightly from the front with crisp detail and a hard shadow thrown onto the shelving behind <her-him>. Metal shelves stacked with boxes and tools fill the background. Fabric creases, scuffed surfaces and natural skin texture visible. The mood is busy and practical."
+      },
+      {
+        "entryName" : "4:3 full body, overhead",
+        "generateCount" : 1,
+        "order" : 29,
+        "text" : "Candid lifestyle photograph, a full-body shot from directly overhead looking down, 35mm lens. <photo style>\n<character description>\n\n<character name> lies on <her-his> back on a checked picnic blanket on the grass, one arm folded behind <her-his> head and the other resting on <her-his> stomach, one knee raised, looking up into the camera with a relaxed, sleepy smile. <she-he> is wearing <summer top> and <summer bottom>. <her-his> whole body is in frame, from head to feet, with grass around the edges of the blanket. Soft daylight through thin clouds lights <her-him> evenly from above. Blades of grass, blanket weave and natural skin texture visible. The mood is lazy and contented."
+      },
+      {
+        "entryName" : "16:9 wide, full-body establishing shot",
+        "generateCount" : 1,
+        "order" : 30,
+        "text" : "Wide environmental travel photograph, a wide establishing shot at eye level, 24mm lens with deep focus. <photo style>\n<character description>\n\n<character name> stands at a metal railing at the end of a harbour pier, a small figure in the right third of the frame, seen in three-quarter view with <her-his> face turned out toward the water and a contemplative expression. <she-he> is wearing <travel outfit>. <her-his> whole body is visible but small, about a quarter of the frame height. Low golden-hour sunlight from the left side of the frame lights <her-his> face and the edge of <her-his> body warmly. Moored boats, rippling water and a distant hilly shoreline fill the frame around <her-him>, with long warm reflections on the water. The mood is reflective and expansive."
+      },
+      {
+        "entryName" : "16:9 medium body, kitchen confrontation",
+        "generateCount" : 1,
+        "order" : 31,
+        "text" : "Cinematic film still, a medium shot from the waist up at seated eye level, 35mm lens. <photo style>\n<character description>\n\n<character name> sits at a kitchen table at night, leaning forward with both hands flat on the tabletop, shouting angrily at someone just off-camera to the left: brows pulled down hard, eyes narrowed, mouth open mid-word, jaw tight, the tendons of <her-his> neck taut. <she-he> is wearing <home outfit>. A single bare overhead light directly above casts hard shadows under <her-his> brows, nose and chin. Behind <her-him>, the kitchen falls into darkness with a faint glow from the window. Natural skin texture with visible pores and a flush of anger across the face. The mood is tense and confrontational."
+      }
+    ]
+  },
+  "version" : 1
+}
