@@ -451,12 +451,14 @@ struct StoreTests {
         var doc = try #require(try library.loadDocument(id: info.id))
         doc.macros = [ProjectMacro(name: "Character", text: "red hair")]
         doc.lastExportBaseName = "maya"
+        doc.exportCaptions = false
         library.updateDocument(doc)
 
         let copy = try library.duplicateProject(id: info.id, newName: "Source copy")
         let copied = try ProjectBundle(url: try #require(library.bundleURL(for: copy.id))).readProject()
         #expect(copied.macros == doc.macros)
         #expect(copied.lastExportBaseName == "maya")
+        #expect(copied.exportCaptions == false)
     }
 
     @Test("Deleting a folder can ungroup or delete its projects")
@@ -739,6 +741,37 @@ struct StoreTests {
         // Sidecar content
         let sidecar = try String(contentsOf: exportDir.appending(path: "maya_001.txt"), encoding: .utf8)
         #expect(sidecar == "test caption\n")
+    }
+
+    @Test("Export without captions writes no sidecars")
+    func exportWithoutCaptions() throws {
+        let categories = BuiltInCategory.defaultCategories
+        var doc = ProjectDocument(name: "Maya", categories: categories)
+        var entry = EntryDocument(name: "Entry 1", position: 1)
+        entry.images = [ImageDocument(filename: "img1.png", rank: .final)]
+        entry.captionMode = .manual
+        entry.manualCaptionText = "test caption"
+        doc.entries = [entry]
+
+        let tempDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let bundleURL = tempDir.appending(path: "Test.loraforge")
+        let exportDir = tempDir.appending(path: "export")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        try ProjectBundle.create(at: bundleURL, project: doc, schema: SchemaSnapshot(categories: categories, tags: []))
+        try "".write(to: bundleURL.appending(path: "images/img1.png"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)
+
+        let result = try ExportManager.export(
+            document: doc, bundleURL: bundleURL, to: exportDir,
+            baseName: "maya", scope: .finalsOnly, includeCaptions: false,
+            categories: categories, allTags: [:]
+        )
+
+        #expect(result.exportedImages == 1)
+        #expect(result.exportedCaptions == 0)
+        #expect(FileManager.default.fileExists(atPath: exportDir.appending(path: "maya_001.png").path))
+        #expect(!FileManager.default.fileExists(atPath: exportDir.appending(path: "maya_001.txt").path))
     }
 
     @Test("Locked entries export stored text, unlocked tagged render fresh")

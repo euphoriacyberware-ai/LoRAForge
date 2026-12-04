@@ -11,6 +11,7 @@ struct ExportDialogView: View {
 
     @State private var baseName: String
     @State private var scope: ExportScope = .finalsOnly
+    @State private var includeCaptions: Bool
     @State private var result: ExportResult?
     @State private var showingDirectoryPicker = false
     @State private var errorMessage: String?
@@ -22,6 +23,7 @@ struct ExportDialogView: View {
         let defaultName = document.wrappedValue.lastExportBaseName
             ?? ExportManager.sanitizeBaseName(document.wrappedValue.name)
         self._baseName = State(initialValue: defaultName)
+        self._includeCaptions = State(initialValue: document.wrappedValue.exportCaptions)
     }
 
     private var sanitizedName: String {
@@ -54,15 +56,18 @@ struct ExportDialogView: View {
                         Text(s.label).tag(s)
                     }
                 }
+                Toggle("Export captions", isOn: $includeCaptions)
             }
             Section("Preview") {
                 if !sanitizedName.isEmpty {
                     Text("\(sanitizedName)_001.png")
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(.secondary)
-                    Text("\(sanitizedName)_001.txt")
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                    if includeCaptions {
+                        Text("\(sanitizedName)_001.txt")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("Enter a base name")
                         .foregroundStyle(.secondary)
@@ -104,6 +109,10 @@ struct ExportDialogView: View {
             Text("Export complete")
                 .font(.headline)
             Text("\(result.exportedEntries) entr\(result.exportedEntries == 1 ? "y" : "ies") exported, \(result.exportedImages) images, \(result.exportedCaptions) captions.")
+            if !includeCaptions {
+                Text("Captions were not exported.")
+                    .foregroundStyle(.secondary)
+            }
             if result.skippedEntries > 0 {
                 Text("\(result.skippedEntries) entr\(result.skippedEntries == 1 ? "y" : "ies") skipped (no final image).")
                     .foregroundStyle(.secondary)
@@ -152,12 +161,14 @@ struct ExportDialogView: View {
                 to: directory,
                 baseName: baseName,
                 scope: scope,
+                includeCaptions: includeCaptions,
                 categories: categories,
                 allTags: tagDict
             )
 
             // Remember base name
             document.lastExportBaseName = baseName
+            document.exportCaptions = includeCaptions
             onChanged()
 
             result = exportResult

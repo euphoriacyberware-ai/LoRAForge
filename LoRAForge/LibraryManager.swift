@@ -220,7 +220,8 @@ final class LibraryManager {
 
         // Patch project.json with new UUID and name
         let bundle = ProjectBundle(url: destURL)
-        var doc = try bundle.readProject()
+        let original = try bundle.readProject()
+        var doc = original
         doc = ProjectDocument(
             id: UUID(),
             name: newName,
@@ -233,6 +234,8 @@ final class LibraryManager {
             lastExportBaseName: doc.lastExportBaseName,
             macros: doc.macros
         )
+        doc.captionerDefault = original.captionerDefault
+        doc.exportCaptions = original.exportCaptions
         try bundle.writeProjectAtomic(doc)
 
         refresh()

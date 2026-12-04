@@ -48,6 +48,19 @@ struct BulkCaptionTests {
         #expect(try JSONDecoder().decode(ProjectDocument.self, from: old).captionerDefault == .inherit)
     }
 
+    @Test func exportCaptionsChoiceRoundTripsAndDefaultsOn() throws {
+        var project = ProjectDocument(name: "P", categories: [])
+        #expect(project.exportCaptions)
+        project.exportCaptions = false
+        let data = try JSONEncoder().encode(project)
+        #expect(try JSONDecoder().decode(ProjectDocument.self, from: data).exportCaptions == false)
+
+        var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "exportCaptions")
+        let old = try JSONSerialization.data(withJSONObject: json)
+        #expect(try JSONDecoder().decode(ProjectDocument.self, from: old).exportCaptions)
+    }
+
     // MARK: - Plan
 
     @Test func uncaptionedScopeDefinition() {

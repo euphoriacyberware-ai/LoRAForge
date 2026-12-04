@@ -15,10 +15,13 @@ struct ProjectDocument: Codable {
     var macros: [ProjectMacro]
     /// Which captioning profile the Auto-caption wand and bulk captioning start with.
     var captionerDefault: CaptionerDefault = .inherit
+    /// Whether the last export wrote caption sidecars; the export dialog starts with it.
+    var exportCaptions = true
 
     private enum CodingKeys: String, CodingKey {
         case id, name, createdAt, categoryOrder, categoryEnabled, lastExportBaseName
         case entries, referenceImages, defaultGenerationConfigJSON, macros, captionerDefault
+        case exportCaptions
     }
 
     init(name: String, categories: [TagCategory]) {
@@ -72,6 +75,7 @@ struct ProjectDocument: Codable {
         macros = try c.decodeIfPresent([ProjectMacro].self, forKey: .macros) ?? []
         // Projects created before captioner defaults existed use the app default
         captionerDefault = try c.decodeIfPresent(CaptionerDefault.self, forKey: .captionerDefault) ?? .inherit
+        exportCaptions = try c.decodeIfPresent(Bool.self, forKey: .exportCaptions) ?? true
     }
 
     var totalImageCount: Int {

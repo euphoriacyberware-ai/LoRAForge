@@ -30,6 +30,7 @@ enum ExportManager {
         to destination: URL,
         baseName: String,
         scope: ExportScope,
+        includeCaptions: Bool = true,
         categories: [TagCategory],
         allTags: [UUID: Tag]
     ) throws -> ExportResult {
@@ -57,11 +58,13 @@ enum ExportManager {
             exportedImages += 1
 
             // Export the caption sidecar
-            let captionText = captionForExport(entry: entry, categories: categories, allTags: allTags)
-            let sidecarDest = destination.appending(path: "\(sanitized)_\(posStr).txt")
-            let sidecarData = Data((captionText + "\n").utf8)
-            try sidecarData.write(to: sidecarDest)
-            exportedCaptions += 1
+            if includeCaptions {
+                let captionText = captionForExport(entry: entry, categories: categories, allTags: allTags)
+                let sidecarDest = destination.appending(path: "\(sanitized)_\(posStr).txt")
+                let sidecarData = Data((captionText + "\n").utf8)
+                try sidecarData.write(to: sidecarDest)
+                exportedCaptions += 1
+            }
 
             // Export additional images based on scope
             if scope != .finalsOnly {
