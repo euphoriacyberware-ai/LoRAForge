@@ -1028,13 +1028,18 @@ Discarded images are never exported in any mode.
 **Decided.** Captions export as sidecar `.txt` files whose basename matches their image.
 Only finals carry captions, so only finals get sidecars.
 
+**Decided.** The export dialogue has an *Export captions* checkbox, on by default. When it
+is off, no sidecars are written, not even the empty ones §8.2 requires. The result is a
+plain image export, and the completion report says that captions were not exported.
+
 The wider modes are an image dump for archival or outside review, not a training set. What
 happens to an export downstream is the user's responsibility, and the app does not attempt
 to guarantee that any export is valid training input.
 
 ### 8.2 Empty sidecars
 
-**Decided.** A final with no caption produces an empty `.txt` rather than no file.
+**Decided.** When captions are exported, a final with no caption produces an empty `.txt`
+rather than no file.
 
 The empty file is the error signal. A zero-byte entry sorts to the top of a size-ordered
 listing and is trivially greppable, whereas a missing member of a matched pair is
@@ -1142,6 +1147,10 @@ output directory itself.
 
 **Decided.** The base name is remembered per project and pre-fills the export dialogue.
 Scope may reasonably be remembered alongside it.
+
+**Decided.** The *Export captions* choice is remembered per project, like the base name.
+It is saved when an export runs, not when the dialogue is cancelled. Projects with no
+saved choice start with it on.
 
 **Decided.** The destination is chosen through a standard OS directory picker on every
 export. Nothing about the destination is retained.
