@@ -110,6 +110,9 @@ struct EntryDocument: Codable, Identifiable {
     var useCustomSeed: Bool
     var generationConfigJSON: String
     var referenceImageIDs: [UUID]
+    /// Kept in the project but left out of the dataset: finals-only export, the audit,
+    /// Highlight missing and bulk captioning skip it (design §2.5).
+    var isExcluded: Bool
 
     /// App-level limit on reference images per entry (design §5.1).
     static let maxReferenceImages = 6
@@ -124,6 +127,7 @@ struct EntryDocument: Codable, Identifiable {
         case generationSeed, useCustomSeed
         case generationConfigJSON, useCustomConfig
         case referenceImageIDs
+        case isExcluded
     }
 
     init(name: String, position: Int, defaultConfigJSON: String = "") {
@@ -143,6 +147,7 @@ struct EntryDocument: Codable, Identifiable {
         self.useCustomSeed = false
         self.generationConfigJSON = defaultConfigJSON
         self.referenceImageIDs = []
+        self.isExcluded = false
     }
 
     init(from decoder: Decoder) throws {
@@ -165,6 +170,7 @@ struct EntryDocument: Codable, Identifiable {
         // useCustomConfig is decoded and discarded for backwards compatibility
         _ = try? c.decode(Bool.self, forKey: .useCustomConfig)
         referenceImageIDs = try c.decode([UUID].self, forKey: .referenceImageIDs)
+        isExcluded = try c.decodeIfPresent(Bool.self, forKey: .isExcluded) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -185,6 +191,7 @@ struct EntryDocument: Codable, Identifiable {
         try c.encode(useCustomSeed, forKey: .useCustomSeed)
         try c.encode(generationConfigJSON, forKey: .generationConfigJSON)
         try c.encode(referenceImageIDs, forKey: .referenceImageIDs)
+        try c.encode(isExcluded, forKey: .isExcluded)
     }
 
     var finalImage: ImageDocument? {

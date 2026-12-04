@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 /// A common image proportion, written long side first (16:9, not 9:16).
 nonisolated struct AspectRatio: Hashable, Identifiable, Sendable {
@@ -100,6 +101,36 @@ nonisolated enum ImageSize {
         let closest = AspectRatio.common.min { abs(log(value / $0.value)) < abs(log(value / $1.value)) }
         guard let closest, abs(value / closest.value - 1) <= ratioTolerance else { return nil }
         return closest
+    }
+
+    /// A short description of a size: its ratio in its orientation, then its approximate
+    /// megapixels in Draw Things' sense, as in `2:3 · 1.5 MP`. A ratio matching none of the
+    /// common ones is written to two decimals, as in `1:1.22`.
+    static func summary(width: Int, height: Int) -> String {
+        guard width > 0, height > 0 else { return "" }
+        let ratio: String
+        if let common = matchingRatio(width: width, height: height) {
+            ratio = common.label(landscape: isLandscape(width: width, height: height))
+        } else {
+            let proportion = (Double(max(width, height)) / Double(min(width, height)))
+                .formatted(.number.precision(.fractionLength(2)))
+            ratio = isLandscape(width: width, height: height) ? "\(proportion):1" : "1:\(proportion)"
+        }
+        let mp = megapixels(width: width, height: height)
+            .formatted(.number.precision(.fractionLength(0...1)))
+        return "\(ratio) · \(mp) MP"
+    }
+
+    /// The displayed pixel size of an image file, read from its header without decoding it.
+    /// EXIF orientations that rotate by 90° swap width and height.
+    static func pixelSize(of url: URL) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue
+        else { return nil }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        return (5...8).contains(orientation) ? (height, width) : (width, height)
     }
 
     /// The megapixel preset closest to the size's pixel count, if within tolerance.

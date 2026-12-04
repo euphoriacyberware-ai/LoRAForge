@@ -72,4 +72,13 @@ struct ImageSizeTests {
         #expect(ratio.label(landscape: false) == "9:16")
         #expect(AspectRatio(long: 1, short: 1).label(landscape: false) == "1:1")
     }
+
+    @Test func summaryShowsOrientedRatioAndMegapixels() {
+        #expect(ImageSize.summary(width: 832, height: 1216) == "2:3 · 1 MP")
+        #expect(ImageSize.summary(width: 1216, height: 832) == "3:2 · 1 MP")
+        #expect(ImageSize.summary(width: 1024, height: 1024) == "1:1 · 1 MP")
+        #expect(ImageSize.summary(width: 1408, height: 1408) == "1:1 · 1.9 MP")
+        #expect(ImageSize.summary(width: 1000, height: 1600) == "1:1.60 · 1.5 MP")
+        #expect(ImageSize.summary(width: 0, height: 100) == "")
+    }
 }

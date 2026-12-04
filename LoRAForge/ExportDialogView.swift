@@ -30,8 +30,19 @@ struct ExportDialogView: View {
         ExportManager.sanitizeBaseName(baseName)
     }
 
-    private var entriesWithFinal: Int {
-        document.entries.filter { $0.finalImage != nil }.count
+    /// What the chosen scope will export, and why the other entries are left out.
+    private var exportSummary: String {
+        let skipsExcluded = ExportManager.skipsExcluded(scope)
+        let excluded = skipsExcluded ? document.entries.filter(\.isExcluded).count : 0
+        let considered = document.entries.filter { !($0.isExcluded && skipsExcluded) }
+        let noFinal = considered.filter { $0.finalImage == nil }.count
+        let exported = considered.count - noFinal
+        var text = "\(exported) of \(document.entries.count) entries will be exported."
+        var parts: [String] = []
+        if noFinal > 0 { parts.append("\(noFinal) \(noFinal == 1 ? "has" : "have") no final image") }
+        if excluded > 0 { parts.append("\(excluded) excluded from the dataset") }
+        if !parts.isEmpty { text += " Skipping " + parts.joined(separator: ", ") + "." }
+        return text
     }
 
     var body: some View {
@@ -74,7 +85,7 @@ struct ExportDialogView: View {
                 }
             }
             Section {
-                Text("\(entriesWithFinal) of \(document.entries.count) entries have a final image and will be exported.")
+                Text(exportSummary)
                     .foregroundStyle(.secondary)
             }
         }
@@ -111,6 +122,10 @@ struct ExportDialogView: View {
             Text("\(result.exportedEntries) entr\(result.exportedEntries == 1 ? "y" : "ies") exported, \(result.exportedImages) images, \(result.exportedCaptions) captions.")
             if !includeCaptions {
                 Text("Captions were not exported.")
+                    .foregroundStyle(.secondary)
+            }
+            if result.excludedEntries > 0 {
+                Text("\(result.excludedEntries) entr\(result.excludedEntries == 1 ? "y" : "ies") excluded from the dataset.")
                     .foregroundStyle(.secondary)
             }
             if result.skippedEntries > 0 {

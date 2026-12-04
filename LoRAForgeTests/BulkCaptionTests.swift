@@ -61,7 +61,33 @@ struct BulkCaptionTests {
         #expect(try JSONDecoder().decode(ProjectDocument.self, from: old).exportCaptions)
     }
 
+    @Test func excludedFlagRoundTripsAndDefaultsOff() throws {
+        var entry = EntryDocument(name: "E", position: 1)
+        #expect(!entry.isExcluded)
+        entry.isExcluded = true
+        let data = try JSONEncoder().encode(entry)
+        #expect(try JSONDecoder().decode(EntryDocument.self, from: data).isExcluded)
+
+        var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "isExcluded")
+        let old = try JSONSerialization.data(withJSONObject: json)
+        #expect(try !JSONDecoder().decode(EntryDocument.self, from: old).isExcluded)
+    }
+
     // MARK: - Plan
+
+    @Test func planSkipsExcludedFirst() {
+        var excluded = entry(position: 1, tags: [subject])
+        excluded.isExcluded = true
+        var excludedAndLocked = entry(position: 2, tags: [subject], locked: true)
+        excludedAndLocked.isExcluded = true
+        let included = entry(position: 3, tags: [subject])
+        let plan = BulkCaption.plan(entries: [excluded, excludedAndLocked, included], scope: .all,
+                                    subjectTagIDs: [subject], needsTrigger: true)
+        #expect(plan.entryIDs == [included.id])
+        #expect(plan.skippedCount(.excluded) == 2)
+        #expect(plan.skippedCount(.locked) == 0)
+    }
 
     @Test func uncaptionedScopeDefinition() {
         let subjects: Set<UUID> = [subject]

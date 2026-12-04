@@ -17,12 +17,21 @@ enum ExportScope: String, Codable, CaseIterable {
 
 struct ExportResult {
     let exportedEntries: Int
+    /// Entries left out because they have no final image.
     let skippedEntries: Int
+    /// Entries left out because they are excluded from the dataset (finals-only exports).
+    var excludedEntries: Int = 0
     let exportedImages: Int
     let exportedCaptions: Int
 }
 
 enum ExportManager {
+
+    /// Whether `scope` leaves out an excluded entry. Only the training-set export does: the
+    /// wider scopes are archive dumps of everything generated (design §2.5).
+    static func skipsExcluded(_ scope: ExportScope) -> Bool {
+        scope == .finalsOnly
+    }
 
     static func export(
         document: ProjectDocument,
@@ -38,10 +47,15 @@ enum ExportManager {
         let sanitized = sanitizeBaseName(baseName)
         var exportedEntries = 0
         var skippedEntries = 0
+        var excludedEntries = 0
         var exportedImages = 0
         var exportedCaptions = 0
 
         for entry in document.entries {
+            if entry.isExcluded && skipsExcluded(scope) {
+                excludedEntries += 1
+                continue
+            }
             guard let finalImg = entry.finalImage else {
                 skippedEntries += 1
                 continue
@@ -84,6 +98,7 @@ enum ExportManager {
         return ExportResult(
             exportedEntries: exportedEntries,
             skippedEntries: skippedEntries,
+            excludedEntries: excludedEntries,
             exportedImages: exportedImages,
             exportedCaptions: exportedCaptions
         )

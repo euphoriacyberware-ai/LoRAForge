@@ -125,6 +125,7 @@ struct BulkCaptionView: View {
             let count = plan.skippedCount(reason)
             guard count > 0 else { return nil }
             switch reason {
+            case .excluded: return "\(count) excluded from the dataset"
             case .locked: return "\(count) locked"
             case .noFinalImage: return "\(count) without a final image"
             case .noSubjectTag: return "\(count) without a Subject tag (this profile uses {trigger})"

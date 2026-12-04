@@ -176,6 +176,32 @@ nothing to the audit.
 **Decided.** Such entries are shown as incomplete in the Dataset Builder and reported
 separately by the audit. They are not errors; a project mid-build is mostly these.
 
+### 2.5 Entries excluded from the dataset
+
+Some generated images belong in the project without being training material: a character
+turnaround sheet, for instance, that the user exports, crops, and brings back as reference
+images. The sheet should stay with its generation settings and provenance, but it should not
+reach the training set or skew the audit.
+
+**Decided.** An entry can be *excluded from the dataset*. It is a flag on the whole entry,
+not on an image, since the entry is the unit of the dataset (§2.1). The entry keeps its
+images, final, caption, and position number.
+
+**Decided.** Exclusion applies to dataset-level work only:
+
+- **Export:** finals-only exports skip it (§8.1). The wider scopes still include it.
+- **Audit:** it is out of scope and named in the denominator (§7).
+- **Highlight missing:** it is never flagged and not counted (§3.1).
+- **Bulk captioning:** it is skipped, and the summary counts it.
+
+Everything done by hand on the entry still works: generating, ranking, sweeping, copying an
+image to the references, the caption editor and its per-entry auto-caption, and the bulk tag
+and generation-settings editors.
+
+**Decided.** An excluded entry is counted under that reason only. The audit does not also
+report it as not finalized or not tag-captioned, and bulk captioning does not also report it
+as locked.
+
 ---
 
 ## 3. Window Structure and Views
@@ -251,7 +277,16 @@ The entry header carries, indicatively:
 - Thumbnail of the final image (placeholder when none)
 - Entry name and a caption preview
 - Row actions: generate, caption, add images, **sweep**, export
+- **Exclude from dataset** / **Include in dataset** in the header's context menu (§2.5)
+
+**Recommended:** an excluded entry's header is dimmed (thumbnail, name, and caption) and
+shows an *Excluded* label in the badge row, beside the image count. The image strip is not dimmed, so culling the
+entry reads as usual.
 - Badges: image count, and tag coverage as `n/11`
+- The final image's aspect ratio and approximate size, as `2:3 · 1 MP` — Draw Things
+  megapixels (1024 × 1024), read from the file so imported finals are covered. A ratio
+  matching none of the common ones is written to two decimals (`1:1.60`). Entries with no
+  final show none. *Recommended.*
 
 **Recommended:** the position number always reports true project position, never position
 within a filtered view. A number that shifts when the user filters would defeat its
@@ -1001,7 +1036,8 @@ caption text, so auditing them would report distribution over something that doe
 ship. Entries without a final are excluded because they do not export.
 
 **Decided.** The Audit panel states its denominator explicitly. Something to the effect
-of *18 of 27 entries — 6 not finalized, 3 not tag-captioned.* Without this, a histogram
+of *18 of 27 entries — 6 not finalized, 3 not tag-captioned.* Entries excluded from the
+dataset (§2.5) are out of scope and named as a reason of their own. Without this, a histogram
 over a partially finished project reads as a broken dataset, and the coverage figures in
 tagging doc §8 lose their meaning.
 
@@ -1024,6 +1060,9 @@ considered and rejected as reporting on data that does not affect the export.
 - **All images**
 
 Discarded images are never exported in any mode.
+
+**Decided.** Finals only skips entries excluded from the dataset (§2.5). The wider modes
+include them, since they export everything generated rather than the training set.
 
 **Decided.** Captions export as sidecar `.txt` files whose basename matches their image.
 Only finals carry captions, so only finals get sidecars.
@@ -1138,7 +1177,9 @@ Provenance lives in the project (§5.3), which is where it is useful.
 
 **Recommended:** the export reports what it skipped — *5 of 8 entries exported; 3 have no
 final image.* Entries without a final are omitted silently otherwise, and silence is
-indistinguishable from success.
+indistinguishable from success. Entries excluded from the dataset are reported separately —
+*1 entry excluded from the dataset* — both in the dialogue before export and in the
+completion report.
 
 Uncaptioned finals need no separate report, since §8.2 already makes them visible in the
 output directory itself.

@@ -71,6 +71,9 @@ struct AuditView: View {
 
             var parts: [String] = []
             let _ = {
+                if result.excludedByUser > 0 {
+                    parts.append("\(result.excludedByUser) excluded from the dataset")
+                }
                 if result.excludedNoFinal > 0 {
                     parts.append("\(result.excludedNoFinal) not finalized")
                 }

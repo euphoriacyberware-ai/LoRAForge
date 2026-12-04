@@ -233,6 +233,7 @@ nonisolated enum BulkCaption {
     }
 
     enum SkipReason: CaseIterable, Hashable, Sendable {
+        case excluded
         case locked
         case noFinalImage
         case noSubjectTag
@@ -276,7 +277,9 @@ nonisolated enum BulkCaption {
         var plan = Plan(entryIDs: [], skipped: [:], total: entries.count)
         for entry in entries.sorted(by: { $0.position < $1.position }) {
             let reason: SkipReason?
-            if entry.isLocked {
+            if entry.isExcluded {
+                reason = .excluded
+            } else if entry.isLocked {
                 reason = .locked
             } else if entry.finalImage == nil {
                 reason = .noFinalImage

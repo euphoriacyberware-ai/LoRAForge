@@ -296,7 +296,7 @@ struct DatasetBuilderView: View {
             .help("Highlight tagged entries that have no tag in this category")
 
             if let category = highlightedCategory {
-                let tagged = document.entries.filter { $0.captionMode == .tagged }.count
+                let tagged = document.entries.filter { $0.captionMode == .tagged && !$0.isExcluded }.count
                 Text("\(missingEntryIDs.count) of \(tagged) tagged entr\(tagged == 1 ? "y has" : "ies have") no \(category.name)")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -472,6 +472,7 @@ struct DatasetBuilderView: View {
                             onEditGeneration: { editingGenerationEntryID = entry.id },
                             onGenerate: { generateForEntry(entry) },
                             onSweep: { sweepEntry(id: entry.id) },
+                            onToggleExcluded: { toggleExcluded(id: entry.id) },
                             onInsertBefore: { insertEntry(before: entry.id) },
                             onInsertAfter: { insertEntry(after: entry.id) },
                             onSetRank: { imageID, rank in
@@ -833,6 +834,12 @@ struct DatasetBuilderView: View {
         onChanged()
     }
 
+    private func toggleExcluded(id: UUID) {
+        guard let idx = document.entries.firstIndex(where: { $0.id == id }) else { return }
+        document.entries[idx].isExcluded.toggle()
+        onChanged()
+    }
+
     private func sweepEntry(id: UUID) {
         guard let idx = document.entries.firstIndex(where: { $0.id == id }) else { return }
         for i in document.entries[idx].images.indices {
@@ -1191,6 +1198,16 @@ struct DatasetBuilderView: View {
 // MARK: - Entry Row
 
 private struct EntryRow: View {
+    /// Dims the header of an entry excluded from the dataset; its image strip is left alone.
+    static let excludedOpacity = 0.5
+
+    struct PixelSize: Equatable {
+        let width: Int
+        let height: Int
+    }
+
+    /// The final image's pixel size, for the ratio and megapixels in the header.
+    @State private var finalSize: PixelSize?
     let entry: EntryDocument
     /// Set when the "highlight missing" category is selected and this entry lacks it.
     let missingCategoryName: String?
@@ -1205,6 +1222,7 @@ private struct EntryRow: View {
     let onEditGeneration: () -> Void
     let onGenerate: () -> Void
     let onSweep: () -> Void
+    let onToggleExcluded: () -> Void
     let onInsertBefore: () -> Void
     let onInsertAfter: () -> Void
     let onSetRank: (UUID, ImageRank) -> Void
@@ -1273,6 +1291,12 @@ private struct EntryRow: View {
             Divider()
             Button("Add images...", systemImage: "photo.badge.plus", action: onImport)
             Divider()
+            if entry.isExcluded {
+                Button("Include in dataset", systemImage: "checkmark.circle", action: onToggleExcluded)
+            } else {
+                Button("Exclude from dataset", systemImage: "nosign", action: onToggleExcluded)
+            }
+            Divider()
             Button("Delete entry", systemImage: "trash", role: .destructive, action: onDeleteEntry)
         }
     }
@@ -1284,6 +1308,7 @@ private struct EntryRow: View {
             finalThumbnail
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
                 .contentShape(RoundedRectangle(cornerRadius: 4))
                 .onTapGesture(count: 2) {
                     // The viewer holds only images of visible ranks.
@@ -1301,17 +1326,35 @@ private struct EntryRow: View {
                     Text(entry.name)
                         .font(.subheadline.weight(.heavy))
                         .lineLimit(1)
+                        .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
                 }
 
                 Text(captionPreview)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
+                    .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
 
                 HStack(spacing: 6) {
                     Label("\(entry.activeImageCount)", systemImage: "photo")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
+                    if let finalSize {
+                        Label(ImageSize.summary(width: finalSize.width, height: finalSize.height),
+                              systemImage: "aspectratio")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .help("Final image: \(finalSize.width) × \(finalSize.height) pixels")
+                    }
+                    if entry.isExcluded {
+                        Text("Excluded")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.secondary.opacity(0.2), in: Capsule())
+                            .help("Kept in the project, but left out of finals-only exports, the audit and bulk captioning")
+                    }
                     if entry.isLocked {
                         Label("Locked", systemImage: "lock.fill")
                             .font(.caption)
@@ -1336,6 +1379,7 @@ private struct EntryRow: View {
             Spacer(minLength: 4)
         }
         .contentShape(Rectangle())
+        .task(id: entry.finalImage?.filename) { await loadFinalSize() }
         .onDrag {
             onDragStarted()
             return NSItemProvider(object: entry.id.uuidString as NSString)
@@ -1417,6 +1461,18 @@ private struct EntryRow: View {
         .font(.system(size: 20))
     }
    
+
+    /// Reads the final's pixel size from its file header, off the main actor.
+    private func loadFinalSize() async {
+        guard let finalImage = entry.finalImage else {
+            finalSize = nil
+            return
+        }
+        let url = bundleURL.appending(path: "images/\(finalImage.filename)")
+        let size = await Task.detached { ImageSize.pixelSize(of: url) }.value
+        guard !Task.isCancelled else { return }
+        finalSize = size.map { PixelSize(width: $0.width, height: $0.height) }
+    }
 
     @ViewBuilder
     private var finalThumbnail: some View {
@@ -1602,7 +1658,7 @@ struct GenerateUnfilledButton: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(Color.blue))
+                .background(Capsule().fill(Color.red))
                 .foregroundColor(.white)
                 .contentShape(Capsule())
             }
@@ -1619,7 +1675,7 @@ struct GenerateUnfilledButton: View {
             .disabled(count >= 50 || disabled)
             .opacity(count < 50 && !disabled ? 1.0 : 0.4)
         }
-        .foregroundColor(.blue)
+        .foregroundColor(.red)
         .opacity(disabled ? 0.6 : 1.0)
     }
 }
