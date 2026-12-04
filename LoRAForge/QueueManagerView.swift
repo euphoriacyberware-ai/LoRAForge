@@ -39,7 +39,7 @@ struct QueueManagerView: View {
                     .padding()
             }
         }
-        .frame(minWidth: 280, maxWidth: 320)
+        .frame(minWidth: 320, maxWidth: 380)
     }
 
     // MARK: - Header
@@ -92,9 +92,18 @@ struct QueueManagerView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if let job = generation.currentJob {
-                    Text(generation.entryName(for: job.id) ?? job.name)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
+                    HStack(alignment: .top) {
+                        jobTitle(job, font: .subheadline.weight(.medium))
+                        Spacer()
+                        Button {
+                            generation.cancelRequest(id: job.id)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Cancel this generation")
+                    }
                 }
 
                 if let progress = generation.currentProgress {
@@ -120,40 +129,58 @@ struct QueueManagerView: View {
     // MARK: - Pending List
 
     private var pendingList: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                ForEach(generation.pendingJobs) { job in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(generation.entryName(for: job.id) ?? job.name)
-                                .font(.subheadline)
-                                .lineLimit(1)
-                            Text(String(job.request.prompt.prefix(60)))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+        List {
+            ForEach(generation.pendingJobs) { job in
+                HStack(spacing: 8) {
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(.tertiary)
+                        .help("Drag to reorder")
 
-                        Spacer()
-
-                        Button {
-                            generation.cancelRequest(id: job.id)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Cancel")
+                    VStack(alignment: .leading, spacing: 2) {
+                        jobTitle(job, font: .subheadline)
+                        Text(String(job.request.prompt.prefix(60)))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical, 6)
 
-                    Divider()
-                        .padding(.leading)
+                    Spacer()
+
+                    Button {
+                        generation.cancelRequest(id: job.id)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Cancel")
                 }
+                .padding(.vertical, 2)
+            }
+            .onMove { source, destination in
+                generation.movePending(fromOffsets: source, toOffset: destination)
             }
         }
-        .frame(maxHeight: 200)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .frame(height: min(CGFloat(generation.pendingJobs.count) * 54, 220))
+    }
+
+    /// The entry's number and name, with the project name beneath it.
+    @ViewBuilder
+    private func jobTitle(_ job: QueueJob, font: Font) -> some View {
+        let label = generation.jobLabel(for: job.id)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label?.entry ?? job.name)
+                .font(font)
+                .lineLimit(1)
+            if let project = label?.projectName {
+                Text(project)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
     }
 
     // MARK: - Bottom Bar

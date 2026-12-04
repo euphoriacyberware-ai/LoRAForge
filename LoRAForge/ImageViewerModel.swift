@@ -96,6 +96,8 @@ nonisolated struct ImageViewerContent: Equatable, Sendable {
 @MainActor
 final class ImageViewerModel {
     var content: ImageViewerContent
+    /// The image the viewer is showing, so the Dataset Builder can select it when it closes.
+    var lastViewed: ImageViewerContent.Selection?
 
     init(content: ImageViewerContent = ImageViewerContent()) {
         self.content = content

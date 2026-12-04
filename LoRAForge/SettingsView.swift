@@ -388,9 +388,32 @@ struct OllamaConnectionPane: View {
     @State private var profiles: [SDOllamaProfile] = []
     @State private var editingProfile: SDOllamaProfile?
     @State private var addingProfile = false
+    @AppStorage(CaptionerDefault.appDefaultKey) private var defaultProfileID = ""
+
+    /// The stored default, shown as "Ask every time" once its profile is deleted.
+    private var defaultSelection: Binding<String> {
+        Binding(
+            get: { profiles.contains { $0.id.uuidString == defaultProfileID } ? defaultProfileID : "" },
+            set: { defaultProfileID = $0 }
+        )
+    }
 
     var body: some View {
         Form {
+            Section {
+                Picker("Default captioner", selection: defaultSelection) {
+                    Text("Ask every time").tag("")
+                    if !profiles.isEmpty { Divider() }
+                    ForEach(profiles) { profile in
+                        Text(profile.name).tag(profile.id.uuidString)
+                    }
+                }
+            } footer: {
+                Text("The profile the Auto-caption wand and bulk captioning use. Each project can override it in Project Settings.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Profiles") {
                 ForEach(profiles) { profile in
                     HStack {

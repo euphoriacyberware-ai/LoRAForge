@@ -26,18 +26,35 @@ struct GenerationEditorView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Inline rather than a .principal toolbar item: macOS sheets
+                // The name applies to the whole entry, so it sits above the tabs. The tab
+                // picker is inline rather than a .principal toolbar item: macOS sheets
                 // don't render principal toolbar items.
-                Picker("", selection: $selectedTab) {
-                    Text("Prompt").tag(EditorTab.prompt)
-                    Text("Configuration").tag(EditorTab.configuration)
-                    Text("Configuration JSON").tag(EditorTab.configurationJSON)
+                // Equal flexible columns either side keep the picker centred; the spacing
+                // keeps the name field clear of it in a narrow sheet.
+                HStack(spacing: 24) {
+                    HStack(spacing: 8) {
+                        Text("Name")
+                            .foregroundStyle(.secondary)
+                        TextField("Name", text: $entry.name)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 320)
+                            .onChange(of: entry.name) { onChanged() }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Picker("", selection: $selectedTab) {
+                        Text("Prompt").tag(EditorTab.prompt)
+                        Text("Configuration").tag(EditorTab.configuration)
+                        Text("Configuration JSON").tag(EditorTab.configurationJSON)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: 0)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+                .padding(.horizontal)
                 .padding(.top, 8)
-                .padding(.bottom, 4)
+                .padding(.bottom, 6)
 
                 Divider()
 
@@ -50,7 +67,7 @@ struct GenerationEditorView: View {
                     configPanel(showsJSON: true)
                 }
             }
-            .navigationTitle("Entry generation editor")
+            .navigationTitle("\(String(format: "%03d", entry.position)) - Entry Editor")
             #if os(macOS)
             .frame(minWidth: 1200, idealWidth: 1400, minHeight: 800, idealHeight: 900)
             #endif
@@ -89,19 +106,10 @@ struct GenerationEditorView: View {
         }
     }
 
-    // MARK: - Left: Name + Prompts
+    // MARK: - Left: Prompts
 
     private var promptPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Name")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextField("Name", text: $entry.name)
-                    .textFieldStyle(.roundedBorder)
-                    .onChange(of: entry.name) { onChanged() }
-            }
-
             GeometryReader { geo in
                 let promptExpansion = MacroExpander.expand(entry.generationPrompt, macros: macros)
                 let negativeExpansion = MacroExpander.expand(entry.generationNegativePrompt, macros: macros)
@@ -109,16 +117,14 @@ struct GenerationEditorView: View {
                 let available = max(geo.size.height - 56 - CGFloat(warningLines) * 20, 0)
                 VStack(alignment: .leading, spacing: 4) {
                     promptHeader("Prompt", text: $entry.generationPrompt, showsPreview: true)
-                    TextEditor(text: $entry.generationPrompt)
-                        .font(.body)
+                    SpellCheckedTextEditor(text: $entry.generationPrompt, macros: macros)
                         .frame(height: available * 0.6)
                         .onChange(of: entry.generationPrompt) { onChanged() }
                     macroWarnings(promptExpansion)
 
                     promptHeader("Negative prompt", text: $entry.generationNegativePrompt, showsPreview: false)
                         .padding(.top, 8)
-                    TextEditor(text: $entry.generationNegativePrompt)
-                        .font(.body)
+                    SpellCheckedTextEditor(text: $entry.generationNegativePrompt, macros: macros)
                         .frame(height: available * 0.4)
                         .onChange(of: entry.generationNegativePrompt) { onChanged() }
                     macroWarnings(negativeExpansion)
@@ -463,6 +469,9 @@ private struct RefPickerSheet: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 120, height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                // Clipping only affects drawing: without this the filled image takes
+                // clicks outside the square, and later tiles steal earlier tiles' clicks.
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         #else
         if let data = try? Data(contentsOf: url),
@@ -472,6 +481,9 @@ private struct RefPickerSheet: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 120, height: 120)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                // Clipping only affects drawing: without this the filled image takes
+                // clicks outside the square, and later tiles steal earlier tiles' clicks.
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         #endif
     }

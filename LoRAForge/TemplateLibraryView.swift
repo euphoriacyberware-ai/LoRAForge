@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 struct TemplateLibraryView: View {
     @Environment(TemplateManager.self) private var templateManager
     @Environment(LibraryManager.self) private var library
+    @Environment(GenerationService.self) private var generation
+    @State private var showingQueue = false
     @State private var selectedTemplateID: UUID?
     @State private var importError: String?
     @State private var showingImportError = false
@@ -46,6 +48,7 @@ struct TemplateLibraryView: View {
                 }
                 .disabled(selectedTemplateID == nil)
             }
+            GenerationToolbarItems(generation: generation, showingQueue: $showingQueue)
         }
         .alert("Import failed", isPresented: $showingImportError) {
             Button("OK", role: .cancel) {}
@@ -332,7 +335,9 @@ private struct TemplateEditorPane: View {
             ), prompt: Text("Derived from prompt"))
             .textFieldStyle(.roundedBorder)
 
-            TextEditor(text: Binding(
+            // Templates belong to no project, so no macro is defined here: references show
+            // as undefined, and are still left out of spellchecking.
+            SpellCheckedTextEditor(text: Binding(
                 get: {
                     template.prompts.first(where: { $0.id == prompt.id })?.text ?? ""
                 },
@@ -342,10 +347,8 @@ private struct TemplateEditorPane: View {
                         saveTemplate()
                     }
                 }
-            ))
-            .font(.body)
+            ), macros: [])
             .frame(minHeight: 60)
-            .scrollContentBackground(.hidden)
             .background(Color(nsColor: .textBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay(

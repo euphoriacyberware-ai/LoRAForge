@@ -11,6 +11,7 @@ struct ExportDialogView: View {
 
     @State private var baseName: String
     @State private var scope: ExportScope = .finalsOnly
+    @State private var includeCaptions: Bool
     @State private var result: ExportResult?
     @State private var showingDirectoryPicker = false
     @State private var errorMessage: String?
@@ -22,14 +23,26 @@ struct ExportDialogView: View {
         let defaultName = document.wrappedValue.lastExportBaseName
             ?? ExportManager.sanitizeBaseName(document.wrappedValue.name)
         self._baseName = State(initialValue: defaultName)
+        self._includeCaptions = State(initialValue: document.wrappedValue.exportCaptions)
     }
 
     private var sanitizedName: String {
         ExportManager.sanitizeBaseName(baseName)
     }
 
-    private var entriesWithFinal: Int {
-        document.entries.filter { $0.finalImage != nil }.count
+    /// What the chosen scope will export, and why the other entries are left out.
+    private var exportSummary: String {
+        let skipsExcluded = ExportManager.skipsExcluded(scope)
+        let excluded = skipsExcluded ? document.entries.filter(\.isExcluded).count : 0
+        let considered = document.entries.filter { !($0.isExcluded && skipsExcluded) }
+        let noFinal = considered.filter { $0.finalImage == nil }.count
+        let exported = considered.count - noFinal
+        var text = "\(exported) of \(document.entries.count) entries will be exported."
+        var parts: [String] = []
+        if noFinal > 0 { parts.append("\(noFinal) \(noFinal == 1 ? "has" : "have") no final image") }
+        if excluded > 0 { parts.append("\(excluded) excluded from the dataset") }
+        if !parts.isEmpty { text += " Skipping " + parts.joined(separator: ", ") + "." }
+        return text
     }
 
     var body: some View {
@@ -54,22 +67,25 @@ struct ExportDialogView: View {
                         Text(s.label).tag(s)
                     }
                 }
+                Toggle("Export captions", isOn: $includeCaptions)
             }
             Section("Preview") {
                 if !sanitizedName.isEmpty {
                     Text("\(sanitizedName)_001.png")
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(.secondary)
-                    Text("\(sanitizedName)_001.txt")
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                    if includeCaptions {
+                        Text("\(sanitizedName)_001.txt")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     Text("Enter a base name")
                         .foregroundStyle(.secondary)
                 }
             }
             Section {
-                Text("\(entriesWithFinal) of \(document.entries.count) entries have a final image and will be exported.")
+                Text(exportSummary)
                     .foregroundStyle(.secondary)
             }
         }
@@ -104,6 +120,14 @@ struct ExportDialogView: View {
             Text("Export complete")
                 .font(.headline)
             Text("\(result.exportedEntries) entr\(result.exportedEntries == 1 ? "y" : "ies") exported, \(result.exportedImages) images, \(result.exportedCaptions) captions.")
+            if !includeCaptions {
+                Text("Captions were not exported.")
+                    .foregroundStyle(.secondary)
+            }
+            if result.excludedEntries > 0 {
+                Text("\(result.excludedEntries) entr\(result.excludedEntries == 1 ? "y" : "ies") excluded from the dataset.")
+                    .foregroundStyle(.secondary)
+            }
             if result.skippedEntries > 0 {
                 Text("\(result.skippedEntries) entr\(result.skippedEntries == 1 ? "y" : "ies") skipped (no final image).")
                     .foregroundStyle(.secondary)
@@ -152,12 +176,14 @@ struct ExportDialogView: View {
                 to: directory,
                 baseName: baseName,
                 scope: scope,
+                includeCaptions: includeCaptions,
                 categories: categories,
                 allTags: tagDict
             )
 
             // Remember base name
             document.lastExportBaseName = baseName
+            document.exportCaptions = includeCaptions
             onChanged()
 
             result = exportResult

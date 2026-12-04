@@ -4,6 +4,9 @@ import TaggingCore
 struct AuditResult {
     let totalEntries: Int
     let scopedEntries: Int
+    /// Entries the user excluded from the dataset. Each out-of-scope entry is counted under
+    /// one reason only, and this one comes first.
+    var excludedByUser: Int = 0
     let excludedNoFinal: Int
     let excludedNotTagged: Int
     let categoryResults: [CategoryAuditResult]
@@ -44,11 +47,13 @@ enum AuditEngine {
         let totalEntries = document.entries.count
 
         // Scope: tagged-mode entries with a final image
-        let scopedEntries = document.entries.filter {
+        let included = document.entries.filter { !$0.isExcluded }
+        let excludedByUser = totalEntries - included.count
+        let scopedEntries = included.filter {
             $0.captionMode == .tagged && $0.finalImage != nil
         }
-        let excludedNoFinal = document.entries.filter { $0.finalImage == nil }.count
-        let excludedNotTagged = document.entries.filter {
+        let excludedNoFinal = included.filter { $0.finalImage == nil }.count
+        let excludedNotTagged = included.filter {
             $0.captionMode != .tagged && $0.finalImage != nil
         }.count
 
@@ -57,6 +62,7 @@ enum AuditEngine {
             return AuditResult(
                 totalEntries: totalEntries,
                 scopedEntries: 0,
+                excludedByUser: excludedByUser,
                 excludedNoFinal: excludedNoFinal,
                 excludedNotTagged: excludedNotTagged,
                 categoryResults: []
@@ -125,6 +131,7 @@ enum AuditEngine {
         return AuditResult(
             totalEntries: totalEntries,
             scopedEntries: scopedCount,
+            excludedByUser: excludedByUser,
             excludedNoFinal: excludedNoFinal,
             excludedNotTagged: excludedNotTagged,
             categoryResults: categoryResults
@@ -132,14 +139,15 @@ enum AuditEngine {
     }
 
     /// Tagged-mode entries with no tag in `categoryID`. Uses the same "any tag in the
-    /// category" rule as audit coverage, but does not require a final image.
+    /// category" rule as audit coverage, but does not require a final image. Entries excluded
+    /// from the dataset are never flagged.
     static func entriesMissingCategory(
         _ categoryID: UUID,
         in entries: [EntryDocument],
         tagCategory: [UUID: UUID]
     ) -> Set<UUID> {
         Set(entries.lazy
-            .filter { $0.captionMode == .tagged }
+            .filter { $0.captionMode == .tagged && !$0.isExcluded }
             .filter { entry in
                 !entry.assignments.contains { tagCategory[$0.tagID] == categoryID }
             }

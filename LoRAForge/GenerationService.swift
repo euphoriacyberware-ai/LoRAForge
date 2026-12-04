@@ -261,14 +261,32 @@ final class GenerationService {
         }
     }
 
-    /// Entry name for a queued request, looked up from the request map and library.
-    func entryName(for requestID: UUID) -> String? {
+    /// Reorders pending jobs, with the same arguments as SwiftUI's `onMove`.
+    func movePending(fromOffsets source: IndexSet, toOffset destination: Int) {
+        queue?.movePending(fromOffsets: source, toOffset: destination)
+    }
+
+    /// Where a queued request's image will go, for display in the queue.
+    struct JobLabel: Equatable {
+        /// The entry's number and name, e.g. "003 · Entry 8".
+        var entry: String
+        var projectName: String
+    }
+
+    /// The label for a queued request, looked up live from the request map and library, so
+    /// renamed or reordered entries and renamed projects show their current names. Nil when
+    /// the project or entry no longer exists.
+    func jobLabel(for requestID: UUID) -> JobLabel? {
         guard let target = requestMap[requestID],
               let library,
+              let project = library.projects.first(where: { $0.id == target.projectID }),
               let doc = try? library.loadDocument(id: target.projectID),
               let entry = doc.entries.first(where: { $0.id == target.entryID })
         else { return nil }
-        return entry.name
+        return JobLabel(
+            entry: "\(String(format: "%03d", entry.position)) · \(entry.name)",
+            projectName: project.name
+        )
     }
 
     // MARK: - Queue Events

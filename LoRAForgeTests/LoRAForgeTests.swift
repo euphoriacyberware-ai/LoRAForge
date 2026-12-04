@@ -451,12 +451,18 @@ struct StoreTests {
         var doc = try #require(try library.loadDocument(id: info.id))
         doc.macros = [ProjectMacro(name: "Character", text: "red hair")]
         doc.lastExportBaseName = "maya"
+        doc.exportCaptions = false
+        var excluded = EntryDocument(name: "Sheet", position: 1)
+        excluded.isExcluded = true
+        doc.entries = [excluded]
         library.updateDocument(doc)
 
         let copy = try library.duplicateProject(id: info.id, newName: "Source copy")
         let copied = try ProjectBundle(url: try #require(library.bundleURL(for: copy.id))).readProject()
         #expect(copied.macros == doc.macros)
         #expect(copied.lastExportBaseName == "maya")
+        #expect(copied.exportCaptions == false)
+        #expect(copied.entries.first?.isExcluded == true)
     }
 
     @Test("Deleting a folder can ungroup or delete its projects")
@@ -739,6 +745,113 @@ struct StoreTests {
         // Sidecar content
         let sidecar = try String(contentsOf: exportDir.appending(path: "maya_001.txt"), encoding: .utf8)
         #expect(sidecar == "test caption\n")
+    }
+
+    @Test("Export without captions writes no sidecars")
+    func exportWithoutCaptions() throws {
+        let categories = BuiltInCategory.defaultCategories
+        var doc = ProjectDocument(name: "Maya", categories: categories)
+        var entry = EntryDocument(name: "Entry 1", position: 1)
+        entry.images = [ImageDocument(filename: "img1.png", rank: .final)]
+        entry.captionMode = .manual
+        entry.manualCaptionText = "test caption"
+        doc.entries = [entry]
+
+        let tempDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let bundleURL = tempDir.appending(path: "Test.loraforge")
+        let exportDir = tempDir.appending(path: "export")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        try ProjectBundle.create(at: bundleURL, project: doc, schema: SchemaSnapshot(categories: categories, tags: []))
+        try "".write(to: bundleURL.appending(path: "images/img1.png"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)
+
+        let result = try ExportManager.export(
+            document: doc, bundleURL: bundleURL, to: exportDir,
+            baseName: "maya", scope: .finalsOnly, includeCaptions: false,
+            categories: categories, allTags: [:]
+        )
+
+        #expect(result.exportedImages == 1)
+        #expect(result.exportedCaptions == 0)
+        #expect(FileManager.default.fileExists(atPath: exportDir.appending(path: "maya_001.png").path))
+        #expect(!FileManager.default.fileExists(atPath: exportDir.appending(path: "maya_001.txt").path))
+    }
+
+    @Test("Finals-only export skips excluded entries; wider scopes keep them")
+    func exportExcludedEntries() throws {
+        let categories = BuiltInCategory.defaultCategories
+        var doc = ProjectDocument(name: "Maya", categories: categories)
+        var entries: [EntryDocument] = []
+        for position in 1...3 {
+            var entry = EntryDocument(name: "Entry \(position)", position: position)
+            entry.images = [ImageDocument(filename: "img\(position).png", rank: .final)]
+            entry.isExcluded = position == 2
+            entries.append(entry)
+        }
+        doc.entries = entries
+
+        let tempDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let bundleURL = tempDir.appending(path: "Test.loraforge")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        try ProjectBundle.create(at: bundleURL, project: doc, schema: SchemaSnapshot(categories: categories, tags: []))
+        for position in 1...3 {
+            try "".write(to: bundleURL.appending(path: "images/img\(position).png"), atomically: true, encoding: .utf8)
+        }
+
+        func export(_ scope: ExportScope) throws -> (ExportResult, URL) {
+            let dir = tempDir.appending(path: scope.rawValue)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let result = try ExportManager.export(
+                document: doc, bundleURL: bundleURL, to: dir,
+                baseName: "maya", scope: scope, categories: categories, allTags: [:]
+            )
+            return (result, dir)
+        }
+
+        let (finals, finalsDir) = try export(.finalsOnly)
+        #expect(finals.exportedEntries == 2)
+        #expect(finals.excludedEntries == 1)
+        #expect(finals.skippedEntries == 0)
+        #expect(FileManager.default.fileExists(atPath: finalsDir.appending(path: "maya_001.png").path))
+        #expect(!FileManager.default.fileExists(atPath: finalsDir.appending(path: "maya_002.png").path))
+        #expect(!FileManager.default.fileExists(atPath: finalsDir.appending(path: "maya_002.txt").path))
+        #expect(FileManager.default.fileExists(atPath: finalsDir.appending(path: "maya_003.png").path))
+
+        let (all, allDir) = try export(.allImages)
+        #expect(all.exportedEntries == 3)
+        #expect(all.excludedEntries == 0)
+        #expect(FileManager.default.fileExists(atPath: allDir.appending(path: "maya_002.png").path))
+    }
+
+    @Test("Audit leaves out excluded entries and counts each under one reason")
+    func auditExcludedEntries() throws {
+        let categories = BuiltInCategory.defaultCategories
+        var doc = ProjectDocument(name: "AuditTest", categories: categories)
+
+        var scoped = EntryDocument(name: "Scoped", position: 1)
+        scoped.images = [ImageDocument(filename: "a.png", rank: .final)]
+
+        var excludedWithFinal = EntryDocument(name: "Sheet", position: 2)
+        excludedWithFinal.images = [ImageDocument(filename: "b.png", rank: .final)]
+        excludedWithFinal.isExcluded = true
+
+        var excludedNoFinal = EntryDocument(name: "Empty sheet", position: 3)
+        excludedNoFinal.isExcluded = true
+
+        var excludedManual = EntryDocument(name: "Manual sheet", position: 4)
+        excludedManual.captionMode = .manual
+        excludedManual.images = [ImageDocument(filename: "c.png", rank: .final)]
+        excludedManual.isExcluded = true
+
+        doc.entries = [scoped, excludedWithFinal, excludedNoFinal, excludedManual]
+
+        let result = AuditEngine.audit(document: doc, categories: categories, allTags: [:])
+        #expect(result.totalEntries == 4)
+        #expect(result.scopedEntries == 1)
+        #expect(result.excludedByUser == 3)
+        #expect(result.excludedNoFinal == 0)
+        #expect(result.excludedNotTagged == 0)
     }
 
     @Test("Locked entries export stored text, unlocked tagged render fresh")
@@ -1448,8 +1561,12 @@ struct MissingCategoryTests {
         var noFinal = EntryDocument(name: "No final", position: 4)
         noFinal.captionMode = .tagged
 
+        var excluded = EntryDocument(name: "Excluded", position: 5)
+        excluded.captionMode = .tagged
+        excluded.isExcluded = true
+
         let missing = AuditEngine.entriesMissingCategory(
-            pose, in: [hasPose, noPose, manual, noFinal], tagCategory: index
+            pose, in: [hasPose, noPose, manual, noFinal, excluded], tagCategory: index
         )
         #expect(missing == [noPose.id, noFinal.id])
     }

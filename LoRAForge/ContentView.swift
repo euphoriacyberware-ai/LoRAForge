@@ -590,39 +590,39 @@ struct ContentView: View {
         .toolbar { generationToolbarItems }
     }
 
+    /// Generate unfilled (Dataset Builder only), then the queue button and the Draw Things
+    /// connection at the trailing end. Declared together so their order is fixed.
     @ToolbarContentBuilder
     private var generationToolbarItems: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-                // Draw Things connection toggle
-                Button {
-                    if generation.isConnected {
-                        generation.disconnect()
-                    } else {
-                        generation.connect()
-                    }
-                } label: {
-                    Label(
-                        generation.isConnected ? "Connected" : "Connect",
-                        systemImage: generation.isConnected ? "bolt.fill" : "bolt.slash"
-                    )
+        ToolbarItemGroup(placement: .automatic) {
+            // Generate unfilled — visible on Dataset Builder when connected
+            if selectedTab == .datasetBuilder,
+               generation.isConnected,
+               case .project = sidebarSelection,
+               let doc = currentDocument {
+                let unfilled = entriesWithoutFinal(in: doc)
+                GenerateUnfilledButton(
+                    count: $generateUnfilledCount,
+                    unfilledCount: unfilled.count,
+                    disabled: unfilled.isEmpty
+                ) {
+                    generateUnfilled(in: doc)
                 }
-                .labelStyle(.iconOnly)
-                .help(generation.isConnected
-                      ? "Connected to Draw Things — click to disconnect"
-                      : "Connect to Draw Things at \(generation.serverAddress)")
-                .foregroundStyle(generation.isConnected ? .green : .secondary)
-
-                // Queue manager — visible when items are queued or processing
-                if generation.pendingCount > 0 || generation.isProcessing {
-                    Button { showingQueuePopover.toggle() } label: {
-                        Label("Queue", systemImage: "hourglass")
-                    }
-                    .badge(generation.pendingCount + (generation.isProcessing ? 1 : 0))
-                    .popover(isPresented: $showingQueuePopover) {
-                        QueueManagerView()
-                    }
-                }
+                .help(unfilled.isEmpty
+                      ? "All entries have a final image"
+                      : "Generate \(generateUnfilledCount)× for \(unfilled.count) entr\(unfilled.count == 1 ? "y" : "ies") without a final — \(generateUnfilledCount * unfilled.count) total")
+            }
         }
+
+        // Views with toolbar items of their own declare these after them (see
+        // GenerationToolbarItems).
+        if !sidebarSelectionDeclaresGenerationItems {
+            GenerationToolbarItems(generation: generation, showingQueue: $showingQueuePopover)
+        }
+    }
+
+    private var sidebarSelectionDeclaresGenerationItems: Bool {
+        sidebarSelection == .tagLibrary || sidebarSelection == .templateLibrary
     }
 
     @ViewBuilder
@@ -703,25 +703,6 @@ struct ContentView: View {
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
-            }
-            ToolbarItemGroup(placement: .automatic) {
-                // Generate unfilled — visible on Dataset Builder when connected
-                if selectedTab == .datasetBuilder,
-                   generation.isConnected,
-                   case .project = sidebarSelection,
-                   let doc = currentDocument {
-                    let unfilled = entriesWithoutFinal(in: doc)
-                    GenerateUnfilledButton(
-                        count: $generateUnfilledCount,
-                        unfilledCount: unfilled.count,
-                        disabled: unfilled.isEmpty
-                    ) {
-                        generateUnfilled(in: doc)
-                    }
-                    .help(unfilled.isEmpty
-                          ? "All entries have a final image"
-                          : "Generate \(generateUnfilledCount)× for \(unfilled.count) entr\(unfilled.count == 1 ? "y" : "ies") without a final — \(generateUnfilledCount * unfilled.count) total")
-                }
             }
         }
     }

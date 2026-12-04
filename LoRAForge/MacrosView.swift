@@ -222,8 +222,7 @@ private struct MacroDetailView: View {
             }
 
             Section("Text") {
-                TextEditor(text: $macro.text)
-                    .font(.body)
+                SpellCheckedTextEditor(text: $macro.text)
                     .frame(minHeight: 160)
                 if macro.text.isEmpty {
                     Text("This macro is empty. References to it expand to nothing.")

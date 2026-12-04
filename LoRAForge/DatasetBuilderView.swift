@@ -23,6 +23,7 @@ struct DatasetBuilderView: View {
     @State private var showingAudit = false
     @State private var showingBulkTags = false
     @State private var showingBulkSettings = false
+    @State private var showingBulkCaption = false
     @State private var pendingDemotion: BulkDemotion?
     @State private var highlightCategoryID: UUID?
     @State private var tagCategoryIndex: [UUID: UUID] = [:]
@@ -30,13 +31,23 @@ struct DatasetBuilderView: View {
     @State private var showingSaveTemplate = false
     @State private var showingLoadTemplate = false
     @State private var selectedImageIDs: Set<UUID> = []
+    /// The last plain- or ⌘-clicked image (or keyboard move): where shift-click ranges start.
+    @State private var selectionAnchor: UUID?
+    /// The selection when the anchor was set; shift-click ranges are added to it.
+    @State private var shiftBase: Set<UUID> = []
+    /// An entry to scroll into view, set by keyboard moves and closing the Image Viewer.
+    @State private var revealEntryID: UUID?
+    /// The entry being dragged to reorder, set when its drag starts.
+    @State private var draggingEntryID: UUID?
+    /// Where the insertion line is drawn during an entry drag.
+    @State private var dropIndicator: EntryDropIndicator?
     @State private var lightboxTarget: LightboxTarget?
     @State private var viewerModel = ImageViewerModel()
     #if os(macOS)
     @State private var lightboxManager = LightboxWindowManager()
     #endif
     @AppStorage("thumbnailSize") private var thumbnailSize: Double = 160
-    private static let thumbnailSizeRange: ClosedRange<Double> = 130...270
+    private static let thumbnailSizeRange: ClosedRange<Double> = 160...320
     @Environment(GenerationService.self) private var generation
     @Environment(TemplateManager.self) private var templateManager
     @Environment(LibraryManager.self) private var library
@@ -91,6 +102,9 @@ struct DatasetBuilderView: View {
         }
         .sheet(isPresented: $showingBulkSettings) {
             BulkGenerationSettingsView(document: $document, onChanged: onChanged)
+        }
+        .sheet(isPresented: $showingBulkCaption, onDismiss: refreshDrift) {
+            BulkCaptionView(document: $document, bundleURL: bundleURL, onChanged: onChanged)
         }
         .alert("Empty trash?", isPresented: $showingEmptyTrash) {
             Button("Empty trash", role: .destructive) { emptyTrash() }
@@ -198,6 +212,7 @@ struct DatasetBuilderView: View {
                     projectCategoryOrder: document.categoryOrder,
                     projectCategoryEnabled: document.categoryEnabled,
                     tagFrequency: tagFrequency,
+                    captionerDefault: document.captionerDefault,
                     onChanged: onChanged
                 )
                 .onDisappear {
@@ -281,7 +296,7 @@ struct DatasetBuilderView: View {
             .help("Highlight tagged entries that have no tag in this category")
 
             if let category = highlightedCategory {
-                let tagged = document.entries.filter { $0.captionMode == .tagged }.count
+                let tagged = document.entries.filter { $0.captionMode == .tagged && !$0.isExcluded }.count
                 Text("\(missingEntryIDs.count) of \(tagged) tagged entr\(tagged == 1 ? "y has" : "ies have") no \(category.name)")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -307,6 +322,8 @@ struct DatasetBuilderView: View {
                 .disabled(document.entries.isEmpty)
             Button("Bulk generation settings…", systemImage: "slider.horizontal.3") { showingBulkSettings = true }
                 .disabled(document.entries.isEmpty)
+            Button("Bulk caption…", systemImage: "wand.and.stars") { showingBulkCaption = true }
+                .disabled(document.entries.isEmpty)
             Menu("Demote all") {
                 ForEach(BulkDemotion.allCases, id: \.self) { demotion in
                     let count = demotion.count(in: document.entries)
@@ -320,7 +337,7 @@ struct DatasetBuilderView: View {
             Label("Bulk actions", systemImage: "square.stack.3d.up")
         }
         .fixedSize()
-        .help("Edit tags, generation settings or ranks on every entry")
+        .help("Edit tags, generation settings, captions or ranks on every entry")
     }
 
     private func demotionMessage(_ demotion: BulkDemotion) -> String {
@@ -435,6 +452,7 @@ struct DatasetBuilderView: View {
 
     private var entryListContent: some View {
         ZStack(alignment: .bottom) {
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 1) {
                     headerBar
@@ -454,6 +472,7 @@ struct DatasetBuilderView: View {
                             onEditGeneration: { editingGenerationEntryID = entry.id },
                             onGenerate: { generateForEntry(entry) },
                             onSweep: { sweepEntry(id: entry.id) },
+                            onToggleExcluded: { toggleExcluded(id: entry.id) },
                             onInsertBefore: { insertEntry(before: entry.id) },
                             onInsertAfter: { insertEntry(after: entry.id) },
                             onSetRank: { imageID, rank in
@@ -462,6 +481,9 @@ struct DatasetBuilderView: View {
                             onDeleteEntry: { deleteEntry(id: entry.id) },
                             onDoubleTapImage: { imageID in
                                 lightboxTarget = LightboxTarget(entryID: entry.id, imageID: imageID)
+                            },
+                            onSelectImage: { imageID, modifiers in
+                                select(imageID, modifiers: modifiers)
                             },
                             onCloneToEntry: { imageID in
                                 cloneImageToEntry(imageID: imageID, entryID: entry.id)
@@ -474,26 +496,28 @@ struct DatasetBuilderView: View {
                             },
                             onExport: { imageID in
                                 exportImages(Set([imageID]), fromEntryID: entry.id)
-                            }
+                            },
+                            onDragStarted: { draggingEntryID = entry.id }
                         )
-                        .dropDestination(for: String.self) { items, _ in
-                            guard let draggedIDString = items.first,
-                                  let draggedID = UUID(uuidString: draggedIDString),
-                                  draggedID != entry.id,
-                                  let fromIdx = document.entries.firstIndex(where: { $0.id == draggedID }),
-                                  let toIdx = document.entries.firstIndex(where: { $0.id == entry.id })
-                            else { return false }
-                            document.entries.move(fromOffsets: IndexSet(integer: fromIdx), toOffset: toIdx > fromIdx ? toIdx + 1 : toIdx)
-                            reindexPositions()
-                            onChanged()
-                            return true
-                        }
+                        .modifier(EntryDropTarget(
+                            entryID: entry.id,
+                            draggingEntryID: draggingEntryID,
+                            indicator: $dropIndicator,
+                            destination: { edge in reorderDestination(onto: entry.id, edge: edge) },
+                            perform: { edge in moveDraggedEntry(onto: entry.id, edge: edge) }
+                        ))
                     }
                 }
             }
             .background(.background)
             .onTapGesture {
                 selectedImageIDs.removeAll()
+            }
+            .onChange(of: revealEntryID) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id)
+                revealEntryID = nil
+            }
             }
 
             // Bottom toolbar for selected images
@@ -508,6 +532,11 @@ struct DatasetBuilderView: View {
             selectedImageIDs.removeAll()
             return .handled
         }
+        .onKeyPress(.leftArrow) { moveSelection(.left) }
+        .onKeyPress(.rightArrow) { moveSelection(.right) }
+        .onKeyPress(.upArrow) { moveSelection(.up) }
+        .onKeyPress(.downArrow) { moveSelection(.down) }
+        .onKeyPress(.space) { openViewerOnSelection() }
         // Keeps the Image Viewer's window current; it can't observe `document` itself.
         .onChange(of: ImageViewerContent(document: document, visibleRanks: rankVisibility), initial: true) { _, content in
             viewerModel.content = content
@@ -532,9 +561,9 @@ struct DatasetBuilderView: View {
                         initialEntryID: target.entryID,
                         initialImageID: target.imageID,
                         onSetRank: { setRank(imageID: $1, entryID: $0, to: $2) },
-                        onDismiss: { lightboxTarget = nil }
+                        onDismiss: { viewerClosed() }
                     ),
-                    onClose: { lightboxTarget = nil }
+                    onClose: { viewerClosed() }
                 )
             } else {
                 lightboxManager.close()
@@ -542,6 +571,93 @@ struct DatasetBuilderView: View {
         }
         .onDisappear { lightboxManager.close() }
         #endif
+    }
+
+    // MARK: - Selection
+
+    /// The images on screen, as rows per entry, for keyboard moves and shift-click ranges.
+    private var imageGrid: ImageGrid {
+        ImageGrid(entries: filteredEntries, visibleRanks: rankVisibility)
+    }
+
+    private func setAnchor(_ id: UUID?) {
+        selectionAnchor = id
+        shiftBase = selectedImageIDs
+    }
+
+    /// Click: select one (a second click on the only selected image clears it). ⌘-click: toggle.
+    /// Shift-click: the images from the anchor to this one, added to the selection the anchor
+    /// was set with, so repeated shift-clicks re-extend from the same anchor.
+    private func select(_ imageID: UUID, modifiers: ImageClickModifiers) {
+        if modifiers.shift, let anchor = selectionAnchor {
+            let range = imageGrid.range(from: anchor, to: imageID)
+            if !range.isEmpty {
+                selectedImageIDs = shiftBase.union(range)
+                return
+            }
+        }
+        if modifiers.command {
+            if selectedImageIDs.contains(imageID) {
+                selectedImageIDs.remove(imageID)
+            } else {
+                selectedImageIDs.insert(imageID)
+            }
+            // The base excludes the anchor itself; the range re-adds it.
+            selectionAnchor = imageID
+            shiftBase = selectedImageIDs.subtracting([imageID])
+        } else {
+            selectedImageIDs = selectedImageIDs == [imageID] ? [] : [imageID]
+            selectionAnchor = selectedImageIDs.isEmpty ? nil : imageID
+            shiftBase = []
+        }
+    }
+
+    /// Arrow keys move a single selection like the Image Viewer; with nothing selected they
+    /// select the first image. Ignored with several images selected.
+    private func moveSelection(_ direction: ImageGrid.Direction) -> KeyPress.Result {
+        let grid = imageGrid
+        let target: UUID?
+        switch selectedImageIDs.count {
+        case 0: target = grid.first
+        case 1: target = selectedImageIDs.first.flatMap { grid.moved($0, direction) }
+        default: return .ignored
+        }
+        guard let target else { return selectedImageIDs.isEmpty ? .ignored : .handled }
+        selectSingle(target, in: grid)
+        return .handled
+    }
+
+    private func selectSingle(_ id: UUID, in grid: ImageGrid) {
+        selectedImageIDs = [id]
+        selectionAnchor = id
+        shiftBase = []
+        revealEntryID = grid.entryID(of: id)
+    }
+
+    /// Closing the Image Viewer selects the image it was last showing.
+    private func viewerClosed() {
+        lightboxTarget = nil
+        guard let last = viewerModel.lastViewed else { return }
+        viewerModel.lastViewed = nil
+        let grid = imageGrid
+        if grid.position(of: last.imageID) != nil {
+            selectSingle(last.imageID, in: grid)
+        }
+    }
+
+    /// Space opens the Image Viewer on the selected image, or on the anchor of several.
+    private func openViewerOnSelection() -> KeyPress.Result {
+        let id: UUID?
+        if selectedImageIDs.count == 1 {
+            id = selectedImageIDs.first
+        } else if let anchor = selectionAnchor, selectedImageIDs.contains(anchor) {
+            id = anchor
+        } else {
+            id = nil
+        }
+        guard let id, let entryID = imageGrid.entryID(of: id) else { return .ignored }
+        lightboxTarget = LightboxTarget(entryID: entryID, imageID: id)
+        return .handled
     }
 
     private var selectionToolbar: some View {
@@ -715,6 +831,12 @@ struct DatasetBuilderView: View {
         }
         document.entries.removeAll { $0.id == id }
         reindexPositions()
+        onChanged()
+    }
+
+    private func toggleExcluded(id: UUID) {
+        guard let idx = document.entries.firstIndex(where: { $0.id == id }) else { return }
+        document.entries[idx].isExcluded.toggle()
         onChanged()
     }
 
@@ -1046,6 +1168,25 @@ struct DatasetBuilderView: View {
         #endif
     }
 
+    /// Where the entry being dragged would move to if dropped at `edge` of `targetID`, or nil
+    /// when nothing is being dragged or the drop would leave the order unchanged.
+    private func reorderDestination(onto targetID: UUID, edge: EntryReorder.Edge) -> (from: Int, to: Int)? {
+        guard let draggingEntryID,
+              let from = document.entries.firstIndex(where: { $0.id == draggingEntryID }),
+              let target = document.entries.firstIndex(where: { $0.id == targetID }),
+              let to = EntryReorder.destination(moving: from, to: target, edge: edge)
+        else { return nil }
+        return (from, to)
+    }
+
+    private func moveDraggedEntry(onto targetID: UUID, edge: EntryReorder.Edge) {
+        defer { draggingEntryID = nil; dropIndicator = nil }
+        guard let move = reorderDestination(onto: targetID, edge: edge) else { return }
+        document.entries.move(fromOffsets: IndexSet(integer: move.from), toOffset: move.to)
+        reindexPositions()
+        onChanged()
+    }
+
     private func reindexPositions() {
         for i in document.entries.indices {
             document.entries[i].position = i + 1
@@ -1057,6 +1198,16 @@ struct DatasetBuilderView: View {
 // MARK: - Entry Row
 
 private struct EntryRow: View {
+    /// Dims the header of an entry excluded from the dataset; its image strip is left alone.
+    static let excludedOpacity = 0.5
+
+    struct PixelSize: Equatable {
+        let width: Int
+        let height: Int
+    }
+
+    /// The final image's pixel size, for the ratio and megapixels in the header.
+    @State private var finalSize: PixelSize?
     let entry: EntryDocument
     /// Set when the "highlight missing" category is selected and this entry lacks it.
     let missingCategoryName: String?
@@ -1071,15 +1222,18 @@ private struct EntryRow: View {
     let onEditGeneration: () -> Void
     let onGenerate: () -> Void
     let onSweep: () -> Void
+    let onToggleExcluded: () -> Void
     let onInsertBefore: () -> Void
     let onInsertAfter: () -> Void
     let onSetRank: (UUID, ImageRank) -> Void
     let onDeleteEntry: () -> Void
     let onDoubleTapImage: (UUID) -> Void
+    let onSelectImage: (UUID, ImageClickModifiers) -> Void
     let onCloneToEntry: (UUID) -> Void
     let onAddToReferences: (UUID) -> Void
     let onRecallSettings: (UUID) -> Void
     let onExport: (UUID) -> Void
+    let onDragStarted: () -> Void
 
     private var visibleImages: [ImageDocument] {
         entry.images.filter { visibleRanks.contains($0.rank) }
@@ -1088,7 +1242,7 @@ private struct EntryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             entryHeader
-                .frame(width: 420)
+                .frame(width: 512)
                 .padding(8)
             Divider()
             imageStrip
@@ -1114,6 +1268,11 @@ private struct EntryRow: View {
             // Right: vertical icon buttons. Kept outside the draggable area: inside it, a
             // click-and-hold on a button starts dragging the entry instead of pressing it.
             entryButtons
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .font(.system(size: 16))
+                .frame(width: 100, height:120)
+            
         }
         .padding()
         .cornerRadius(8)
@@ -1132,6 +1291,12 @@ private struct EntryRow: View {
             Divider()
             Button("Add images...", systemImage: "photo.badge.plus", action: onImport)
             Divider()
+            if entry.isExcluded {
+                Button("Include in dataset", systemImage: "checkmark.circle", action: onToggleExcluded)
+            } else {
+                Button("Exclude from dataset", systemImage: "nosign", action: onToggleExcluded)
+            }
+            Divider()
             Button("Delete entry", systemImage: "trash", role: .destructive, action: onDeleteEntry)
         }
     }
@@ -1143,27 +1308,53 @@ private struct EntryRow: View {
             finalThumbnail
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+                .onTapGesture(count: 2) {
+                    // The viewer holds only images of visible ranks.
+                    if let finalImage = entry.finalImage, visibleRanks.contains(.final) {
+                        onDoubleTapImage(finalImage.id)
+                    }
+                }
 
             // Center: name, caption, count
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(String(format: "%03d", entry.position))
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(.headline, design: .monospaced))
+                        .foregroundStyle(.secondary)
                     Text(entry.name)
-                        .font(.subheadline.weight(.medium))
+                        .font(.subheadline.weight(.heavy))
                         .lineLimit(1)
+                        .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
                 }
 
                 Text(captionPreview)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
+                    .opacity(entry.isExcluded ? Self.excludedOpacity : 1)
 
                 HStack(spacing: 6) {
                     Label("\(entry.activeImageCount)", systemImage: "photo")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
+                    if let finalSize {
+                        Label(ImageSize.summary(width: finalSize.width, height: finalSize.height),
+                              systemImage: "aspectratio")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .help("Final image: \(finalSize.width) × \(finalSize.height) pixels")
+                    }
+                    if entry.isExcluded {
+                        Text("Excluded")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Color.secondary.opacity(0.2), in: Capsule())
+                            .help("Kept in the project, but left out of finals-only exports, the audit and bulk captioning")
+                    }
                     if entry.isLocked {
                         Label("Locked", systemImage: "lock.fill")
                             .font(.caption)
@@ -1188,41 +1379,99 @@ private struct EntryRow: View {
             Spacer(minLength: 4)
         }
         .contentShape(Rectangle())
-        .draggable(entry.id.uuidString) {
-            Text(entry.name)
-                .padding(8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+        .task(id: entry.finalImage?.filename) { await loadFinalSize() }
+        .onDrag {
+            onDragStarted()
+            return NSItemProvider(object: entry.id.uuidString as NSString)
+        } preview: {
+            dragGhost
         }
+    }
+
+    /// What follows the pointer while the entry is dragged: a compact copy of the header.
+    private var dragGhost: some View {
+        HStack(spacing: 10) {
+            finalThumbnail
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(String(format: "%03d", entry.position))
+                        .font(.system(.headline, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Text(entry.name)
+                        .font(.subheadline.weight(.heavy))
+                        .lineLimit(1)
+                }
+                Text(captionPreview)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(width: 360, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 1))
     }
 
     private var entryButtons: some View {
         VStack(spacing: 4) {
-            Button(action: onEditGeneration) {
-                Label("Generation settings", systemImage: "slider.horizontal.3")
+            HStack(spacing: 4) {
+                Button(action: onEditGeneration) {
+                    Label("Generation settings", systemImage: "slider.horizontal.3")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Generation settings")
+                
+                Button(action: onCaption) {
+                    Label("Caption", systemImage: "text.bubble")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Edit caption")
             }
-            .help("Generation settings")
-
-            Button(action: onCaption) {
-                Label("Caption", systemImage: "text.bubble")
-            }
-            .help("Edit caption")
-
-            Button(action: onImport) {
-                Label("Add images", systemImage: "photo.badge.plus")
-            }
-            .help("Import images")
             
+            HStack(spacing: 4) {
+                Button(action: onImport) {
+                    Label("Add images", systemImage: "photo.badge.plus")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Import images")
+                
+                
+                Button(action: onSweep) {
+                    Label("Sweep", systemImage: "wind")
+                        .frame(maxWidth: .infinity, minHeight: 24)
+                }
+                .help("Sweep candidates")
+            }
+                
+
             Button(action: onGenerate) {
                 Label("Generate", systemImage: "sparkles")
+                    .foregroundStyle(.blue)
+                    .frame(maxWidth: .infinity, minHeight: 24)
             }
             .disabled(!generation.isConnected)
             .help("Generate one image")
-            
-
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.bordered)
-        .font(.system(size: 16))
+        .font(.system(size: 20))
+    }
+   
+
+    /// Reads the final's pixel size from its file header, off the main actor.
+    private func loadFinalSize() async {
+        guard let finalImage = entry.finalImage else {
+            finalSize = nil
+            return
+        }
+        let url = bundleURL.appending(path: "images/\(finalImage.filename)")
+        let size = await Task.detached { ImageSize.pixelSize(of: url) }.value
+        guard !Task.isCancelled else { return }
+        finalSize = size.map { PixelSize(width: $0.width, height: $0.height) }
     }
 
     @ViewBuilder
@@ -1242,40 +1491,33 @@ private struct EntryRow: View {
     }
 
     private var imageStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 4) {
-                ForEach(visibleImages) { image in
-                    ImageThumbnail(
-                        image: image,
-                        bundleURL: bundleURL,
-                        size: thumbnailSize,
-                        isSelected: selectedImageIDs.contains(image.id),
-                        onTap: { multi in selectImage(image.id, multiSelect: multi) },
-                        onDoubleTap: { onDoubleTapImage(image.id) },
-                        onSetRank: { rank in onSetRank(image.id, rank) },
-                        onCloneToEntry: { onCloneToEntry(image.id) },
-                        onAddToReferences: { onAddToReferences(image.id) },
-                        onRecallSettings: { onRecallSettings(image.id) },
-                        onExport: { onExport(image.id) }
-                    )
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 4) {
+                    ForEach(visibleImages) { image in
+                        ImageThumbnail(
+                            image: image,
+                            bundleURL: bundleURL,
+                            size: thumbnailSize,
+                            isSelected: selectedImageIDs.contains(image.id),
+                            onTap: { onSelectImage(image.id, $0) },
+                            onDoubleTap: { onDoubleTapImage(image.id) },
+                            onSetRank: { rank in onSetRank(image.id, rank) },
+                            onCloneToEntry: { onCloneToEntry(image.id) },
+                            onAddToReferences: { onAddToReferences(image.id) },
+                            onRecallSettings: { onRecallSettings(image.id) },
+                            onExport: { onExport(image.id) }
+                        )
+                        .id(image.id)
+                    }
                 }
+                .padding(.horizontal, 4)
             }
-            .padding(.horizontal, 4)
-        }
-    }
-
-    private func selectImage(_ imageID: UUID, multiSelect: Bool) {
-        if multiSelect {
-            if selectedImageIDs.contains(imageID) {
-                selectedImageIDs.remove(imageID)
-            } else {
-                selectedImageIDs.insert(imageID)
-            }
-        } else {
-            if selectedImageIDs == [imageID] {
-                selectedImageIDs.removeAll()
-            } else {
-                selectedImageIDs = [imageID]
+            // Keeps a single selected image in view, e.g. after moving with the arrow keys.
+            .onChange(of: selectedImageIDs) { _, selection in
+                guard selection.count == 1, let id = selection.first,
+                      visibleImages.contains(where: { $0.id == id }) else { return }
+                proxy.scrollTo(id)
             }
         }
     }
@@ -1288,7 +1530,7 @@ private struct ImageThumbnail: View {
     let bundleURL: URL
     let size: CGFloat
     let isSelected: Bool
-    let onTap: (_ multiSelect: Bool) -> Void
+    let onTap: (ImageClickModifiers) -> Void
     let onDoubleTap: () -> Void
     let onSetRank: (ImageRank) -> Void
     let onCloneToEntry: () -> Void
@@ -1330,8 +1572,8 @@ private struct ImageThumbnail: View {
                 onDoubleTap()
                 lastTapTime = .distantPast
             } else {
-                let multiSelect = NSEvent.modifierFlags.contains(.command)
-                onTap(multiSelect)
+                let flags = NSEvent.modifierFlags
+                onTap(ImageClickModifiers(command: flags.contains(.command), shift: flags.contains(.shift)))
                 lastTapTime = now
             }
         }
@@ -1365,12 +1607,12 @@ private struct ImageThumbnail: View {
                 onDoubleTap()
                 lastTapTime = .distantPast
             } else {
-                onTap(false)
+                onTap(ImageClickModifiers())
                 lastTapTime = now
             }
         }
         .onLongPressGesture {
-            onTap(true)
+            onTap(ImageClickModifiers(command: true))
         }
         #endif
     }
@@ -1580,4 +1822,93 @@ private struct DiscardFinalAlert: Identifiable {
     let id = UUID()
     let imageID: UUID
     let entryID: UUID
+}
+
+// MARK: - Entry drop target
+
+/// The insertion line shown while an entry is dragged: at one edge of one entry's row.
+struct EntryDropIndicator: Equatable {
+    var entryID: UUID
+    var edge: EntryReorder.Edge
+}
+
+/// Makes an entry row a drop target for reordering: the top half of the row drops before the
+/// entry, the bottom half after it, and an accent line marks the spot. Drops that would leave
+/// the order unchanged show no line and do nothing.
+private struct EntryDropTarget: ViewModifier {
+    let entryID: UUID
+    let draggingEntryID: UUID?
+    @Binding var indicator: EntryDropIndicator?
+    let destination: (EntryReorder.Edge) -> (from: Int, to: Int)?
+    let perform: (EntryReorder.Edge) -> Void
+
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .onDrop(of: [.plainText], delegate: EntryDropDelegate(
+                entryID: entryID, draggingEntryID: draggingEntryID, height: height,
+                indicator: $indicator, destination: destination, perform: perform
+            ))
+            .overlay(alignment: indicator?.edge == .after ? .bottom : .top) {
+                if let indicator, indicator.entryID == entryID {
+                    Capsule()
+                        .fill(Color.accentColor)
+                        .frame(height: 3)
+                        .padding(.horizontal, 4)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+private struct EntryDropDelegate: DropDelegate {
+    let entryID: UUID
+    let draggingEntryID: UUID?
+    let height: CGFloat
+    @Binding var indicator: EntryDropIndicator?
+    let destination: (EntryReorder.Edge) -> (from: Int, to: Int)?
+    let perform: (EntryReorder.Edge) -> Void
+
+    private func edge(_ info: DropInfo) -> EntryReorder.Edge {
+        info.location.y < height / 2 ? .before : .after
+    }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        draggingEntryID != nil && info.hasItemsConforming(to: [.plainText])
+    }
+
+    func dropEntered(info: DropInfo) { _ = dropUpdated(info: info) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let edge = edge(info)
+        guard destination(edge) != nil else {
+            // Still answer .move: a row that answers .cancel stops receiving updates until the
+            // pointer leaves it, so the line would never appear in its other half.
+            if indicator?.entryID == entryID { indicator = nil }
+            return DropProposal(operation: .move)
+        }
+        let new = EntryDropIndicator(entryID: entryID, edge: edge)
+        if indicator != new { indicator = new }
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        if indicator?.entryID == entryID { indicator = nil }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let edge = edge(info)
+        indicator = nil
+        guard let expected = draggingEntryID, destination(edge) != nil,
+              let provider = info.itemProviders(for: [.plainText]).first
+        else { return false }
+        // Confirm the drag carries this entry, so a stray text drag can't move anything.
+        _ = provider.loadObject(ofClass: String.self) { string, _ in
+            guard string == expected.uuidString else { return }
+            Task { @MainActor in perform(edge) }
+        }
+        return true
+    }
 }

@@ -13,10 +13,15 @@ struct ProjectDocument: Codable {
     var defaultGenerationConfigJSON: String
     /// Named prompt snippets referenced from entry prompts as `<Name>`.
     var macros: [ProjectMacro]
+    /// Which captioning profile the Auto-caption wand and bulk captioning start with.
+    var captionerDefault: CaptionerDefault = .inherit
+    /// Whether the last export wrote caption sidecars; the export dialog starts with it.
+    var exportCaptions = true
 
     private enum CodingKeys: String, CodingKey {
         case id, name, createdAt, categoryOrder, categoryEnabled, lastExportBaseName
-        case entries, referenceImages, defaultGenerationConfigJSON, macros
+        case entries, referenceImages, defaultGenerationConfigJSON, macros, captionerDefault
+        case exportCaptions
     }
 
     init(name: String, categories: [TagCategory]) {
@@ -68,6 +73,9 @@ struct ProjectDocument: Codable {
         defaultGenerationConfigJSON = try c.decode(String.self, forKey: .defaultGenerationConfigJSON)
         // Projects created before macros existed have no key
         macros = try c.decodeIfPresent([ProjectMacro].self, forKey: .macros) ?? []
+        // Projects created before captioner defaults existed use the app default
+        captionerDefault = try c.decodeIfPresent(CaptionerDefault.self, forKey: .captionerDefault) ?? .inherit
+        exportCaptions = try c.decodeIfPresent(Bool.self, forKey: .exportCaptions) ?? true
     }
 
     var totalImageCount: Int {
@@ -102,6 +110,9 @@ struct EntryDocument: Codable, Identifiable {
     var useCustomSeed: Bool
     var generationConfigJSON: String
     var referenceImageIDs: [UUID]
+    /// Kept in the project but left out of the dataset: finals-only export, the audit,
+    /// Highlight missing and bulk captioning skip it (design §2.5).
+    var isExcluded: Bool
 
     /// App-level limit on reference images per entry (design §5.1).
     static let maxReferenceImages = 6
@@ -116,6 +127,7 @@ struct EntryDocument: Codable, Identifiable {
         case generationSeed, useCustomSeed
         case generationConfigJSON, useCustomConfig
         case referenceImageIDs
+        case isExcluded
     }
 
     init(name: String, position: Int, defaultConfigJSON: String = "") {
@@ -135,6 +147,7 @@ struct EntryDocument: Codable, Identifiable {
         self.useCustomSeed = false
         self.generationConfigJSON = defaultConfigJSON
         self.referenceImageIDs = []
+        self.isExcluded = false
     }
 
     init(from decoder: Decoder) throws {
@@ -157,6 +170,7 @@ struct EntryDocument: Codable, Identifiable {
         // useCustomConfig is decoded and discarded for backwards compatibility
         _ = try? c.decode(Bool.self, forKey: .useCustomConfig)
         referenceImageIDs = try c.decode([UUID].self, forKey: .referenceImageIDs)
+        isExcluded = try c.decodeIfPresent(Bool.self, forKey: .isExcluded) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -177,6 +191,7 @@ struct EntryDocument: Codable, Identifiable {
         try c.encode(useCustomSeed, forKey: .useCustomSeed)
         try c.encode(generationConfigJSON, forKey: .generationConfigJSON)
         try c.encode(referenceImageIDs, forKey: .referenceImageIDs)
+        try c.encode(isExcluded, forKey: .isExcluded)
     }
 
     var finalImage: ImageDocument? {

@@ -7,11 +7,14 @@ struct CaptionEditorView: View {
     let projectCategoryOrder: [UUID]
     let projectCategoryEnabled: [UUID: Bool]
     let tagFrequency: [UUID: Int]
+    /// The project's captioner choice; the wand runs the profile it resolves to.
+    var captionerDefault: CaptionerDefault = .inherit
     let onChanged: () -> Void
 
     @Environment(TagRepository.self) private var repo
     @Environment(OllamaRepository.self) private var ollamaRepo
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(CaptionerDefault.appDefaultKey) private var appDefaultProfileID = ""
 
     @State private var categories: [TagCategory] = []
     @State private var allTags: [UUID: [Tag]] = [:]
@@ -213,19 +216,7 @@ struct CaptionEditorView: View {
                 )
             }
 
-            // Auto-caption wand
-            Button { showingProfilePicker = true } label: {
-                if isOllamaRunning {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Label("Auto-caption", systemImage: "wand.and.stars")
-                }
-            }
-            .disabled(entry.finalImage == nil || entry.isLocked || isOllamaRunning)
-            .help(entry.finalImage == nil
-                  ? "Requires a final image"
-                  : "Auto-caption with a vision model")
+            autoCaptionWand
         }
         .padding(8)
     }
@@ -249,8 +240,7 @@ struct CaptionEditorView: View {
                     .padding(6)
                     .background(Color.gray.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
             } else {
-                TextEditor(text: $entry.manualCaptionText)
-                    .font(.body)
+                SpellCheckedTextEditor(text: $entry.manualCaptionText)
                     .frame(minHeight: 60, maxHeight: 100)
                     .onChange(of: entry.manualCaptionText) { updatePreview(); onChanged() }
             }
@@ -331,39 +321,78 @@ struct CaptionEditorView: View {
 
     /// The entry's trigger: the canonical string of its Subject tag.
     private var trigger: String? {
-        let subjectTags = allTags[BuiltInCategory.subject.id] ?? []
-        let assigned = Set(entry.assignments.map(\.tagID))
-        return subjectTags.first { assigned.contains($0.id) }?.canonicalString
+        AutoCaptioner.trigger(for: entry, subjectTags: allTags[BuiltInCategory.subject.id] ?? [])
+    }
+
+    /// The profile the wand runs without asking, if any.
+    private var defaultProfile: SDOllamaProfile? {
+        captionerDefault.resolve(appDefault: appDefaultProfileID, profiles: ollamaProfiles)
+    }
+
+    private var wandDisabled: Bool {
+        entry.finalImage == nil || entry.isLocked || isOllamaRunning
+    }
+
+    /// With a default profile, a click runs it and the menu offers the others; without
+    /// one, a click opens the profile picker.
+    /// The spinner sits beside the wand, not in its label: a macOS menu button only draws
+    /// text and images, so a progress view in its label renders as nothing.
+    private var autoCaptionWand: some View {
+        HStack(spacing: 6) {
+            if isOllamaRunning {
+                ProgressView()
+                    .controlSize(.small)
+                    .help("Captioning…")
+            }
+            wandControl
+        }
+    }
+
+    @ViewBuilder
+    private var wandControl: some View {
+        let wandLabel = Label("Auto-caption", systemImage: "wand.and.stars")
+        if let defaultProfile {
+            Menu {
+                ForEach(ollamaProfiles) { profile in
+                    Button(profile.id == defaultProfile.id ? "\(profile.name) (default)" : profile.name) {
+                        runAutoCaption(profile: profile)
+                    }
+                }
+            } label: {
+                wandLabel
+            } primaryAction: {
+                runAutoCaption(profile: defaultProfile)
+            }
+            .fixedSize()
+            .disabled(wandDisabled)
+            .help(entry.finalImage == nil
+                  ? "Requires a final image"
+                  : "Auto-caption with \(defaultProfile.name); choose another profile from the menu")
+        } else {
+            Button { showingProfilePicker = true } label: { wandLabel }
+                .disabled(wandDisabled)
+                .help(entry.finalImage == nil
+                      ? "Requires a final image"
+                      : "Auto-caption with a vision model")
+        }
     }
 
     private func runAutoCaption(profile: SDOllamaProfile) {
-        guard let finalImg = entry.finalImage else { return }
-        let imageURL = bundleURL.appending(path: "images/\(finalImg.filename)")
-        guard let imageData = try? Data(contentsOf: imageURL) else {
-            ollamaError = "Could not load the final image."
+        // Fail fast on a missing trigger rather than after loading the image.
+        if AutoCaptioner.needsTrigger(profile) && (trigger ?? "").isEmpty {
+            ollamaError = CaptionError.missingTrigger.localizedDescription
             return
         }
-        let instruction: String
-        do {
-            instruction = try CaptionInstruction.resolve(profile.instruction, trigger: trigger)
-        } catch {
-            ollamaError = error.localizedDescription
-            return
-        }
-        let settings = CaptionRequestSettings(
-            api: profile.api, endpoint: profile.endpoint,
-            model: profile.model, disablesReasoning: profile.disablesReasoning
-        )
-
+        let snapshot = entry
+        let trigger = trigger
         isOllamaRunning = true
         Task {
             do {
-                let response = try await CaptionClient.caption(
-                    settings: settings, instruction: instruction, imageData: imageData
+                let response = try await AutoCaptioner.caption(
+                    entry: snapshot, bundleURL: bundleURL, profile: profile, trigger: trigger
                 )
                 previousCaptionText = entry.manualCaptionText
-                entry.captionMode = .ollama
-                entry.manualCaptionText = response
+                AutoCaptioner.apply(response, to: &entry)
                 updatePreview()
                 onChanged()
             } catch {
@@ -408,7 +437,7 @@ private struct OllamaProfilePickerSheet: View {
         NavigationStack {
             List {
                 if profiles.isEmpty {
-                    Text("No captioning profiles configured. Add one in Settings → Connections.")
+                    Text("No captioning profiles configured. Add one in Settings → Captioning.")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(profiles) { profile in
