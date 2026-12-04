@@ -1284,6 +1284,13 @@ private struct EntryRow: View {
             finalThumbnail
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
+                .onTapGesture(count: 2) {
+                    // The viewer holds only images of visible ranks.
+                    if let finalImage = entry.finalImage, visibleRanks.contains(.final) {
+                        onDoubleTapImage(finalImage.id)
+                    }
+                }
 
             // Center: name, caption, count
             VStack(alignment: .leading, spacing: 3) {
