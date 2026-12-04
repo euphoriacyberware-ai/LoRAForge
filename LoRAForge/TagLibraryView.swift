@@ -66,6 +66,8 @@ private struct CategoryListPane: View {
     let onError: (String) -> Void
     let onRefresh: () -> Void
 
+    @Environment(GenerationService.self) private var generation
+    @State private var showingQueue = false
     @State private var showingNewCategory = false
     @State private var editingCategory: TagCategory?
     @State private var categoryToDelete: TagCategory?
@@ -88,6 +90,7 @@ private struct CategoryListPane: View {
                     Label("New category", systemImage: "plus")
                 }
             }
+            GenerationToolbarItems(generation: generation, showingQueue: $showingQueue)
         }
         .sheet(item: $editingCategory) { category in
             CategoryEditorSheet(category: category, repo: repo, onSave: onRefresh)

@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 struct TemplateLibraryView: View {
     @Environment(TemplateManager.self) private var templateManager
     @Environment(LibraryManager.self) private var library
+    @Environment(GenerationService.self) private var generation
+    @State private var showingQueue = false
     @State private var selectedTemplateID: UUID?
     @State private var importError: String?
     @State private var showingImportError = false
@@ -46,6 +48,7 @@ struct TemplateLibraryView: View {
                 }
                 .disabled(selectedTemplateID == nil)
             }
+            GenerationToolbarItems(generation: generation, showingQueue: $showingQueue)
         }
         .alert("Import failed", isPresented: $showingImportError) {
             Button("OK", role: .cancel) {}
